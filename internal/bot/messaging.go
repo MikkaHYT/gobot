@@ -16,19 +16,12 @@ import (
 	"github.com/bwmarrin/discordgo"
 )
 
+// prepareEmbed sends every embed with no colour. The bot deliberately has no
+// themed embed colour, so any colour set on an embed (including server-configured
+// ones) is cleared here before it is sent.
 func (c *Context) prepareEmbed(embed *discordgo.MessageEmbed) *discordgo.MessageEmbed {
-	if embed != nil && (embed.Color == 0 || embed.Color == helpers.ColorDefault) {
-		if c.GuildConfig != nil && c.GuildConfig.EmbedColor != "" {
-			if col := helpers.ParseHexColor(c.GuildConfig.EmbedColor); col != 0 {
-				embed.Color = col
-				return embed
-			}
-		}
-		if c.Config != nil && c.Config.DefaultEmbedColor != 0 {
-			embed.Color = c.Config.DefaultEmbedColor
-		} else {
-			embed.Color = helpers.ColorDefault
-		}
+	if embed != nil {
+		embed.Color = 0
 	}
 	return embed
 }
@@ -65,8 +58,10 @@ func (c *Context) SendFileWithEmbed(file *discordgo.File, embed *discordgo.Messa
 	})
 }
 
+// ReactSuccess used to tack a ✔️ onto the invoking message. Command feedback is
+// now the reply embed only, so this is intentionally a no-op.
 func (c *Context) ReactSuccess() error {
-	return c.Session.MessageReactionAdd(c.Message.ChannelID, c.Message.ID, "✔️")
+	return nil
 }
 
 func (c *Context) SendSuccess(format string, a ...any) error {
@@ -80,7 +75,6 @@ func (c *Context) SendSuccess(format string, a ...any) error {
 func (c *Context) SendError(desc string) error {
 	_, err := c.ReplyEmbed(&discordgo.MessageEmbed{
 		Description: CleanErrorMessage(desc),
-		Color:       helpers.ColorDarkRed,
 	})
 	return err
 }

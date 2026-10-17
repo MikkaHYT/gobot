@@ -270,6 +270,64 @@ func acquireSem(ctx context.Context, sem chan struct{}) bool {
 	}
 }
 
+// coverGroupStripRegex drops the annotations that separate one version of a
+// song from another: every bracketed block ("(feat. Halsey)", "[v1]", "{...}")
+// and bare version tokens such as "v3".
+var coverGroupStripRegex = regexp.MustCompile(`(?i)[\(\[\{][^\)\]\}]*[\)\]\}]|\s*v\d+\b`)
+
+// BaseSongTitle returns the shared song behind a title, dropping feature tags,
+// remix/version annotations and version tokens like "(v1)" or "[v2]" while
+// keeping the original casing.
+func BaseSongTitle(song Song) string {
+	raw := strings.TrimSpace(song.GetName())
+	base := strings.Join(strings.Fields(coverGroupStripRegex.ReplaceAllString(raw, "")), " ")
+	if base == "" {
+		return raw
+	}
+	return base
+}
+
+// CoverGroupKey identifies the song behind a cover lookup so different versions
+// of one song group together.
+func CoverGroupKey(song Song) string {
+	return strings.ToLower(BaseSongTitle(song))
+}
+
+// GroupCoverSongs collapses songs that are the same track for cover-art
+// purposes (differing only by feature/version annotations) into a single entry
+// each, preserving incoming order. Each representative is renamed to the shared
+// base title so its cover lookup matches every version.
+func GroupCoverSongs(songs []Song) []Song {
+	if len(songs) <= 1 {
+		if len(songs) == 1 {
+			songs[0].Name = BaseSongTitle(songs[0])
+			songs[0].Title = ""
+		}
+		return songs
+	}
+	order := make([]string, 0, len(songs))
+	reps := make(map[string]Song, len(songs))
+	for _, s := range songs {
+		base := BaseSongTitle(s)
+		key := strings.ToLower(base)
+		if key == "" {
+			continue
+		}
+		if _, ok := reps[key]; ok {
+			continue
+		}
+		s.Name = base
+		s.Title = ""
+		reps[key] = s
+		order = append(order, key)
+	}
+	grouped := make([]Song, 0, len(order))
+	for _, key := range order {
+		grouped = append(grouped, reps[key])
+	}
+	return grouped
+}
+
 func FindCoverArtFiles(ctx context.Context, song Song, artistFilter string) []string {
 	var searchTerms []string
 	seenTerms := make(map[string]bool)

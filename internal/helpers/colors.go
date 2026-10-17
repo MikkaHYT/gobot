@@ -1,15 +1,18 @@
 package helpers
 
-var ColorDefault = 0x2B2D31
+// Embed colours are disabled across the bot: every embed is sent with no colour
+// at all. Discord omits the side bar when the colour is 0, so all of these
+// constants resolve to 0 and call sites keep compiling unchanged.
+var ColorDefault = 0
 
 const (
-	ColorSuccess = 0x57F287
-	ColorError   = 0xED4245
-	ColorDarkRed = 0x56120B
-	ColorWarn    = 0xFEE75C
-	ColorPending = 0xFAA61A
-	ColorInfo    = 0x3498DB
-	ColorPurple    = 0x9B59B6
-	ColorBlurple   = 0x5865F2
-	ColorStarboard = 0xFFAC33
+	ColorSuccess   = 0
+	ColorError     = 0
+	ColorDarkRed   = 0
+	ColorWarn      = 0
+	ColorPending   = 0
+	ColorInfo      = 0
+	ColorPurple    = 0
+	ColorBlurple   = 0
+	ColorStarboard = 0
 )

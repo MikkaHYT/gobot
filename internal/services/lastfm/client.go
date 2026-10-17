@@ -349,6 +349,92 @@ func (c *Client) GetArtistInfo(ctx context.Context, artist, username string) (*A
 	return &res.Artist, nil
 }
 
+// TrackInfo is the payload of a track.getInfo lookup. The album image is the
+// cover the now-playing card leans on, mirroring the reference bot.
+type TrackInfo struct {
+	Name   string `json:"name"`
+	URL    string `json:"url"`
+	Artist struct {
+		Name string `json:"name"`
+	} `json:"artist"`
+	Album struct {
+		Title string       `json:"title"`
+		Image []TrackImage `json:"image"`
+	} `json:"album"`
+	Image []TrackImage `json:"image"`
+}
+
+// CoverURL prefers the album artwork and falls back to the track image.
+func (t *TrackInfo) CoverURL() string {
+	if len(t.Album.Image) > 0 {
+		if cover := extractBestImage(t.Album.Image); cover != "" {
+			return cover
+		}
+	}
+	return extractBestImage(t.Image)
+}
+
+type TrackInfoResponse struct {
+	Track   TrackInfo `json:"track"`
+	Error   int       `json:"error"`
+	Message string    `json:"message"`
+}
+
+func (c *Client) GetTrackInfo(ctx context.Context, track, artist string) (*TrackInfo, error) {
+	params := map[string]string{
+		"method": "track.getinfo",
+		"track":  track,
+	}
+	if artist != "" {
+		params["artist"] = artist
+	}
+	var res TrackInfoResponse
+	if err := c.Fetch(ctx, params, &res); err != nil {
+		return nil, err
+	}
+	if strings.TrimSpace(res.Track.Name) == "" {
+		return nil, fmt.Errorf("track not found: %s", track)
+	}
+	return &res.Track, nil
+}
+
+// TrackSearchItem is one result of a track.search lookup. In this endpoint the
+// artist is a plain string rather than an object.
+type TrackSearchItem struct {
+	Name   string       `json:"name"`
+	Artist string       `json:"artist"`
+	URL    string       `json:"url"`
+	Image  []TrackImage `json:"image"`
+}
+
+func (t *TrackSearchItem) CoverURL() string { return extractBestImage(t.Image) }
+
+type TrackSearchResponse struct {
+	Results struct {
+		TrackMatches struct {
+			Track FlexibleSlice[TrackSearchItem] `json:"track"`
+		} `json:"trackmatches"`
+	} `json:"results"`
+	Error   int    `json:"error"`
+	Message string `json:"message"`
+}
+
+func (c *Client) SearchTrack(ctx context.Context, track string, limit int) ([]TrackSearchItem, error) {
+	if limit <= 0 {
+		limit = 1
+	}
+	params := map[string]string{
+		"method": "track.search",
+		"track":  track,
+		"limit":  strconv.Itoa(limit),
+	}
+	var res TrackSearchResponse
+	if err := c.Fetch(ctx, params, &res); err != nil {
+		return nil, err
+	}
+	return res.Results.TrackMatches.Track, nil
+}
+
 type APIError struct {
 	Code       int       `json:"error"`
 	RawMessage string    `json:"message"`

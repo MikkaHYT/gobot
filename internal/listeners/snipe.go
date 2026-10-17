@@ -787,4 +787,36 @@ func OnMessageUpdate(s *discordgo.Session, m *discordgo.MessageUpdate) {
 		GlobalSnipeCache.UpdateTracked(m.ChannelID, m.ID, m.Content, attachments)
 	}
 
-	if authorID == "" || isBot || oldContent == m.Content || (oldContent == "" &&
+	if authorID == "" || isBot || oldContent == m.Content || (oldContent == "" && m.Content == "") || IsAutoModDeleted(m.ID) {
+		return
+	}
+
+	entry := SnipeEntry{
+		AuthorName:      authorName,
+		AuthorAvatar:    authorAvatar,
+		AuthorID:        authorID,
+		OriginalContent: oldContent,
+		EditedContent:   m.Content,
+		Timestamp:       time.Now(),
+	}
+
+	GlobalSnipeCache.AddEdited(m.GuildID, m.ChannelID, entry)
+
+	if DB != nil && m.GuildID != "" {
+		if authorUser == nil {
+			authorUser = &discordgo.User{
+				ID:       authorID,
+				Username: authorName,
+			}
+		}
+		modlog.Log(s, DB, &modlog.MessageEditEvent{
+			GuildID:      m.GuildID,
+			Author:       authorUser,
+			AuthorAvatar: authorAvatar,
+			ChannelID:    m.ChannelID,
+			MessageID:    m.ID,
+			OldContent:   oldContent,
+			NewContent:   m.Content,
+		})
+	}
+}

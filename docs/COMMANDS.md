@@ -1,4 +1,4 @@
-# Commands - 137 (306 Total)
+# Commands - 139 (317 Total)
 
 > prefix: `,`
 >
@@ -8,7 +8,7 @@
 
 > **Some permissions may be missing.**
 
-**Categories:** [Giveaway](#giveaway) (6) · [Juice WRLD](#juice-wrld) (38) · [Last.fm](#lastfm) (17) · [Leveling](#leveling) (15) · [Media & Fun](#media--fun) (27) · [Moderation](#moderation) (111) · [Server Configuration](#server-configuration) (43) · [Utility](#utility) (34) · [Voice & VC](#voice--vc) (15)
+**Categories:** [Giveaway](#giveaway) (6) · [Juice WRLD](#juice-wrld) (38) · [Last.fm](#lastfm) (17) · [Leveling](#leveling) (15) · [Media & Fun](#media--fun) (27) · [Moderation](#moderation) (122) · [Server Configuration](#server-configuration) (43) · [Utility](#utility) (34) · [Voice & VC](#voice--vc) (15)
 
 ---
 
@@ -150,7 +150,7 @@
 
 ---
 
-## Moderation - 49 (111 Total)
+## Moderation - 51 (122 Total)
 
 | Command | Aliases | Usage | Description | Permission |
 |---|---|---|---|---|
@@ -159,6 +159,10 @@
 | > `normal` | - | `,antimp3 normal` | Enable normal Anti-MP3 audio protection | - |
 | > `status` | - | `,antimp3 status` | View current Anti-MP3 status | - |
 | > `strict` | - | `,antimp3 strict` | Enable strict Anti-MP3 audio protection (restricts admins) | - |
+| `antinuke` | `antinukeconfig` | `,antinuke pingprotect <...> \| botprotect <...> \| status` | Configures the server anti-nuke protections. | Manage Roles |
+| > `botprotect` | - | `,antinuke botprotect <enable\|disable\|status> \| exclude <@role> \| ...` | Manage bot-add protection | - |
+| > `pingprotect` | - | `,antinuke pingprotect [count] <@role\|@everyone> \| exclude <@role> \| ...` | Manage ping protection rules | - |
+| > `status` | - | `,antinuke status` | Show the current anti-nuke configuration | - |
 | `autorole` | `ar`, `autoroles` | `,autorole <add @role \| remove @role \| clear \| list>` | Configures roles automatically assigned to new members on join. | Administrator |
 | > `add` | - | `,autorole add <role>` | Add a role to autoroles for new members | - |
 | > `clear` | - | `,autorole clear` | Clear all configured autoroles | - |
@@ -212,6 +216,13 @@
 | `lockdown` | `ld`, `serverlock` | `,lockdown [reason]` | Locks all public server text channels. | Manage Channels |
 | `mute` | `tempmute`, `m` | `,mute <user> [duration] [reason]` | Applies the server mute role to a member. | Manage Roles |
 | `nuke` | `nukechannel`, `channelnuke` | `,nuke (#channel)` | Clones current channel and deletes old channel after confirmation. | Manage Channels |
+| `pingprotect` | `pingprotection`, `mentionprotect` | `,pingprotect [count] <@role\|@everyone> \| remove <@role\|@everyone> \| list \| clear` | Strips a member's roles when they ping protected roles. | Manage Roles |
+| > `clear` | - | `,pingprotect clear` | Remove all ping protection rules | - |
+| > `exclude` | - | `,pingprotect exclude <@role>` | Exempt a role from ping protection stripping | - |
+| > `excludes` | - | `,pingprotect excludes` | List roles exempt from ping protection | - |
+| > `list` | - | `,pingprotect list` | List the configured ping protection rules | - |
+| > `remove` | - | `,pingprotect remove <@role\|@everyone>` | Remove a ping protection rule | - |
+| > `unexclude` | - | `,pingprotect unexclude <@role>` | Remove a ping protection exemption | - |
 | `purge` | `clear`, `clean`, `prune` | `,purge [links\|files\|humans\|contains <text>\|@user] [amount]` | Bulk deletes messages from the channel. | Manage Messages |
 | `reactionrole` | `rr`, `reactionroles`, `addrr` | `,reactionrole [add / remove / clear / list] [message_id] [emoji] [role]` | Sets up or manages reaction roles for messages. | Manage Roles |
 | > `add` | - | `,reactionrole add <message_id> <emoji> <@role>` | Bind a reaction role to a message | - |

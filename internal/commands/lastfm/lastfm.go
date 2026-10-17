@@ -520,26 +520,70 @@ func (c *NowPlayingCmd) Execute(ctx *bot.Context) error {
 	}
 
 	tr := tracks[0]
+
+	title := strings.TrimSpace(tr.Name)
+	if title == "" {
+		title = tr.DisplayTitle
+	}
+	artist := strings.TrimSpace(tr.Artist.Text)
+	album := strings.TrimSpace(tr.Album.Text)
+	cover := tr.CoverURL
+
+	// Mirror the reference bot: fill in missing artwork and album details from
+	// Last.fm, preferring track.getInfo and falling back to track.search.
+	unknownArtist := artist == "" || strings.EqualFold(artist, "Unknown Artist")
+	if cover == "" || unknownArtist {
+		fTitle, fArtist, fAlbum, fCover := fetchLastfmMetadata(ctx, client, title, artist)
+		if fTitle != "" {
+			title = fTitle
+		}
+		if unknownArtist && fArtist != "" {
+			artist = fArtist
+		}
+		if album == "" && fAlbum != "" {
+			album = fAlbum
+		}
+		if cover == "" && fCover != "" {
+			cover = fCover
+		}
+	}
+	if artist == "" {
+		artist = "Unknown Artist"
+	}
+
 	totalScrobbles := res.RecentTracks.Attr.Total
 	if totalScrobbles == "" {
 		totalScrobbles = "0"
 	}
 
+	artistField := lfm.MakeLink(artist, lfm.ArtistURL(artist))
+	if artistField == "" {
+		artistField = artist
+	}
+	albumField := album
+	if albumField == "" {
+		albumField = "Unknown Album"
+	}
+
+	// The track name is the embed title and the Last.fm URL is set on the embed
+	// itself, so Discord renders the title as a real hyperlink. Putting a
+	// markdown link in the title would just show the brackets and the URL.
 	embed := &discordgo.MessageEmbed{
-		Title: tr.StatusLabel,
+		Title: title,
+		URL:   tr.URL,
 		Author: &discordgo.MessageEmbedAuthor{
 			Name:    fmt.Sprintf("%s on Last.fm:", uname),
 			IconURL: userAvatarURL(target, ctx.Message.Author),
 		},
 		Fields: []*discordgo.MessageEmbedField{
-			{Name: "Track:", Value: fmt.Sprintf("%s by %s", tr.TrackLink, tr.ArtistLink), Inline: false},
-			{Name: "Album:", Value: tr.DisplayAlbum, Inline: false},
+			{Name: "Artist:", Value: artistField, Inline: true},
+			{Name: "Album:", Value: albumField, Inline: true},
 		},
 		Footer: &discordgo.MessageEmbedFooter{
-			Text: fmt.Sprintf("Total Scrobbles: %s", totalScrobbles),
+			Text: fmt.Sprintf("%s · Total Scrobbles: %s", tr.StatusLabel, totalScrobbles),
 		},
 		Thumbnail: &discordgo.MessageEmbedThumbnail{
-			URL: tr.CoverURL,
+			URL: cover,
 		},
 	}
 
@@ -549,6 +593,67 @@ func (c *NowPlayingCmd) Execute(ctx *bot.Context) error {
 		_ = ctx.Session.MessageReactionAdd(msg.ChannelID, msg.ID, "👎")
 	}
 	return err
+}
+
+// fetchLastfmMetadata resolves a track's best cover art, album and canonical
+// artist/title from Last.fm, matching the reference bot's lookup order.
+func fetchLastfmMetadata(ctx *bot.Context, client *lfm.Client, title, artist string) (string, string, string, string) {
+	reqCtx := ctx.Context()
+	title = strings.TrimSpace(title)
+	artist = strings.TrimSpace(artist)
+	knownArtist := artist != "" && !strings.EqualFold(artist, "Unknown Artist")
+
+	if title != "" && knownArtist {
+		if info, err := client.GetTrackInfo(reqCtx, title, artist); err == nil {
+			resolvedTitle := strings.TrimSpace(info.Name)
+			if resolvedTitle == "" {
+				resolvedTitle = title
+			}
+			resolvedArtist := strings.TrimSpace(info.Artist.Name)
+			if resolvedArtist == "" {
+				resolvedArtist = artist
+			}
+			album := strings.TrimSpace(info.Album.Title)
+			cover := info.CoverURL()
+			if cover != "" || album != "" {
+				return resolvedTitle, resolvedArtist, album, cover
+			}
+		}
+	}
+
+	query := title
+	if knownArtist {
+		query = strings.TrimSpace(artist + " " + title)
+	}
+	if query == "" {
+		return title, artist, "", ""
+	}
+
+	matches, err := client.SearchTrack(reqCtx, query, 1)
+	if err != nil || len(matches) == 0 {
+		return title, artist, "", ""
+	}
+
+	first := matches[0]
+	resolvedTitle := strings.TrimSpace(first.Name)
+	if resolvedTitle == "" {
+		resolvedTitle = title
+	}
+	resolvedArtist := strings.TrimSpace(first.Artist)
+	if resolvedArtist == "" {
+		resolvedArtist = artist
+	}
+	cover := first.CoverURL()
+	album := ""
+	if resolvedTitle != "" && resolvedArtist != "" {
+		if info, infoErr := client.GetTrackInfo(reqCtx, resolvedTitle, resolvedArtist); infoErr == nil {
+			album = strings.TrimSpace(info.Album.Title)
+			if cover == "" {
+				cover = info.CoverURL()
+			}
+		}
+	}
+	return resolvedTitle, resolvedArtist, album, cover
 }
 
 type RecentsCmd struct{}

@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-const CurrentSchemaVersion = 1
+const CurrentSchemaVersion = 4
 
 type migrationStep struct {
 	version int
@@ -26,6 +26,96 @@ var migrations = []migrationStep{
 			return nil
 		},
 	},
+	{
+		version: 2,
+		name:    "ping_protect_rules",
+		up: func(ctx context.Context, tx *sql.Tx) error {
+			exists, err := columnExists(ctx, tx, "guild_configs", "ping_protect_rules")
+			if err != nil {
+				return err
+			}
+			if exists {
+				return nil
+			}
+			if _, err := tx.ExecContext(ctx, "ALTER TABLE guild_configs ADD COLUMN ping_protect_rules TEXT DEFAULT '[]'"); err != nil {
+				return fmt.Errorf("failed adding ping_protect_rules column: %w", err)
+			}
+			return nil
+		},
+	},
+	{
+		version: 3,
+		name:    "antinuke_settings",
+		up: func(ctx context.Context, tx *sql.Tx) error {
+			columns := []struct {
+				name string
+				ddl  string
+			}{
+				{"ping_protect_excluded_roles", "ALTER TABLE guild_configs ADD COLUMN ping_protect_excluded_roles TEXT DEFAULT '[]'"},
+				{"bot_protect_excluded_roles", "ALTER TABLE guild_configs ADD COLUMN bot_protect_excluded_roles TEXT DEFAULT '[]'"},
+				{"bot_protect_mode", "ALTER TABLE guild_configs ADD COLUMN bot_protect_mode TEXT DEFAULT 'on'"},
+			}
+			for _, column := range columns {
+				exists, err := columnExists(ctx, tx, "guild_configs", column.name)
+				if err != nil {
+					return err
+				}
+				if exists {
+					continue
+				}
+				if _, err := tx.ExecContext(ctx, column.ddl); err != nil {
+					return fmt.Errorf("failed adding %s column: %w", column.name, err)
+				}
+			}
+			return nil
+		},
+	},
+	{
+		version: 4,
+		name:    "bot_protect_trusted_users",
+		up: func(ctx context.Context, tx *sql.Tx) error {
+			exists, err := columnExists(ctx, tx, "guild_configs", "bot_protect_trusted_users")
+			if err != nil {
+				return err
+			}
+			if exists {
+				return nil
+			}
+			if _, err := tx.ExecContext(ctx, "ALTER TABLE guild_configs ADD COLUMN bot_protect_trusted_users TEXT DEFAULT '[]'"); err != nil {
+				return fmt.Errorf("failed adding bot_protect_trusted_users column: %w", err)
+			}
+			return nil
+		},
+	},
+}
+
+func columnExists(ctx context.Context, tx *sql.Tx, table, column string) (bool, error) {
+	rows, err := tx.QueryContext(ctx, fmt.Sprintf("PRAGMA table_info(%s)", table))
+	if err != nil {
+		return false, fmt.Errorf("failed inspecting table %s: %w", table, err)
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var (
+			cid     int
+			name    string
+			ctype   string
+			notNull int
+			dfltVal sql.NullString
+			pk      int
+		)
+		if err := rows.Scan(&cid, &name, &ctype, &notNull, &dfltVal, &pk); err != nil {
+			return false, fmt.Errorf("failed scanning table info for %s: %w", table, err)
+		}
+		if name == column {
+			return true, nil
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return false, fmt.Errorf("failed iterating table info for %s: %w", table, err)
+	}
+	return false, nil
 }
 
 func runMigrations(db *sql.DB) error {
@@ -126,7 +216,12 @@ const baseSchemaSQL = `
 		goodbye_channel_id TEXT DEFAULT '',
 		goodbye_message TEXT DEFAULT '',
 		goodbye_embed_json TEXT DEFAULT '',
-		goodbye_is_embed BOOLEAN DEFAULT 0
+		goodbye_is_embed BOOLEAN DEFAULT 0,
+		ping_protect_rules TEXT DEFAULT '[]',
+		ping_protect_excluded_roles TEXT DEFAULT '[]',
+		bot_protect_excluded_roles TEXT DEFAULT '[]',
+		bot_protect_trusted_users TEXT DEFAULT '[]',
+		bot_protect_mode TEXT DEFAULT 'on'
 	);
 	CREATE TABLE IF NOT EXISTS disabled_commands (
 		guild_id TEXT DEFAULT 'global',

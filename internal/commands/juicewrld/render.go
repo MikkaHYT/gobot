@@ -66,7 +66,6 @@ func BuildSongInfoCV2Card(song jw.Song) []map[string]interface{} {
 	return components
 }
 
-
 func RenderCommandResponse(ctx *bot.Context, opts RenderOptions) error {
 	if len(opts.Songs) == 0 {
 		return fmt.Errorf("no songs provided to render")
@@ -417,69 +416,69 @@ func renderSessionInfoSection(song jw.Song) []map[string]interface{} {
 func renderCoverSection(apiCtx context.Context, song jw.Song, artistFilter string, coverPage int, cachedCoverURLs []string) ([]map[string]interface{}, []map[string]interface{}) {
 	var components []map[string]interface{}
 	var extraRootComponents []map[string]interface{}
-	components = append(components, map[string]interface{}{"type": cv2Divider, "divider": true})
 
 	validCoverURLs := cachedCoverURLs
 	if len(validCoverURLs) == 0 {
 		validCoverURLs = jw.FindCoverArtFiles(apiCtx, song, artistFilter)
 	}
 
-	if len(validCoverURLs) > 0 {
-		const coversPerPage = 10
-		totalPages := (len(validCoverURLs) + coversPerPage - 1) / coversPerPage
-		if totalPages <= 0 {
-			totalPages = 1
+	// A song without artwork is reported inside the same card as every other
+	// result (the way the leak command answers), not as a bare text message.
+	if len(validCoverURLs) == 0 {
+		message := fmt.Sprintf("-# No covers found for **%s**.", jw.BaseSongTitle(song))
+		if artistFilter != "" {
+			message = fmt.Sprintf("-# No covers found for **%s** by `%s`.", jw.BaseSongTitle(song), artistFilter)
 		}
+		components = append(components, helpers.TextDisplay(message))
+		return components, extraRootComponents
+	}
 
-		page := coverPage
-		if page < 0 {
-			page = 0
-		}
-		if page >= totalPages {
-			page = totalPages - 1
-		}
+	components = append(components, map[string]interface{}{"type": cv2Divider, "divider": true})
 
-		start := page * coversPerPage
-		end := start + coversPerPage
-		if end > len(validCoverURLs) {
-			end = len(validCoverURLs)
-		}
+	const coversPerPage = 10
+	totalPages := (len(validCoverURLs) + coversPerPage - 1) / coversPerPage
+	if totalPages <= 0 {
+		totalPages = 1
+	}
 
-		pageCovers := validCoverURLs[start:end]
-		var mediaGalleryItems []map[string]interface{}
-		for _, u := range pageCovers {
-			mediaGalleryItems = append(mediaGalleryItems, map[string]interface{}{
-				"media": map[string]interface{}{
-					"url": u,
-				},
-			})
-		}
+	page := coverPage
+	if page < 0 {
+		page = 0
+	}
+	if page >= totalPages {
+		page = totalPages - 1
+	}
 
-		if len(mediaGalleryItems) > 0 {
-			components = append(components, map[string]interface{}{
-				"type":  12,
-				"items": mediaGalleryItems,
-			})
-		}
+	start := page * coversPerPage
+	end := start + coversPerPage
+	if end > len(validCoverURLs) {
+		end = len(validCoverURLs)
+	}
 
-		components = append(components, map[string]interface{}{
-			"type":    cv2Text,
-			"content": fmt.Sprintf("-# Displaying %d-%d of %d covers (Page %d of %d) - (Covers may take time to embed) ", start+1, end, len(validCoverURLs), page+1, totalPages),
+	pageCovers := validCoverURLs[start:end]
+	var mediaGalleryItems []map[string]interface{}
+	for _, u := range pageCovers {
+		mediaGalleryItems = append(mediaGalleryItems, map[string]interface{}{
+			"media": map[string]interface{}{
+				"url": u,
+			},
 		})
+	}
 
-		if totalPages > 1 {
-			extraRootComponents = append(extraRootComponents, helpers.PaginationRow("jw_cover_prev", "jw_cover_next", page, totalPages))
-		}
-	} else if artistFilter != "" {
+	if len(mediaGalleryItems) > 0 {
 		components = append(components, map[string]interface{}{
-			"type":    cv2Text,
-			"content": fmt.Sprintf("-# No covers found matching artist `%s`.", artistFilter),
+			"type":  12,
+			"items": mediaGalleryItems,
 		})
-	} else {
-		components = append(components, map[string]interface{}{
-			"type":    cv2Text,
-			"content": "-# No covers found.",
-		})
+	}
+
+	components = append(components, helpers.TextDisplay(fmt.Sprintf(
+		"-# Covers %d-%d of %d | Page %d/%d",
+		start+1, end, len(validCoverURLs), page+1, totalPages,
+	)))
+
+	if totalPages > 1 {
+		extraRootComponents = append(extraRootComponents, helpers.PaginationRow("jw_cover_prev", "jw_cover_next", page, totalPages))
 	}
 	return components, extraRootComponents
 }
@@ -631,6 +630,12 @@ func ExecuteSearchCommand(ctx *bot.Context, commandName string, query string, ca
 	}
 
 	songs = jw.SortBestMatch(songs, searchQuery, commandName)
+
+	// Different versions of the same song share one set of cover arts, so the
+	// cover command works on one grouped entry per song rather than every version.
+	if commandName == "cover" {
+		songs = jw.GroupCoverSongs(songs)
+	}
 
 	var initialCoverURLs []string
 	if commandName == "cover" && len(songs) > 0 {
