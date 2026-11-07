@@ -15,6 +15,7 @@ import (
 	"gobot/internal/commands"
 	"gobot/internal/commands/filter"
 	"gobot/internal/commands/giveaway"
+	jtccmd "gobot/internal/commands/jtc"
 	cmdjw "gobot/internal/commands/juicewrld"
 	"gobot/internal/commands/lastfm"
 	"gobot/internal/commands/leveling"
@@ -26,6 +27,7 @@ import (
 	"gobot/internal/graphics"
 	"gobot/internal/handler"
 	"gobot/internal/helpers"
+	"gobot/internal/jtc"
 	"gobot/internal/juicewrld"
 	coordinator "gobot/internal/radio"
 
@@ -203,6 +205,7 @@ func initCommandRegistry() *commands.Registry {
 		ripper.Commands,
 		radio.Commands,
 		voice.Commands,
+		jtccmd.Commands,
 		leveling.Commands,
 		giveaway.Commands,
 	); err != nil {
@@ -278,6 +281,9 @@ func registerListeners(b *bot.Bot) {
 	b.Session.AddHandler(listeners.OnMessageCreateForAntiMP3(b.DB))
 	b.Session.AddHandler(listeners.OnMessageCreateForPingProtect(b.DB))
 	b.Session.AddHandler(listeners.OnGuildMemberAddForBotProtect(b.DB))
+	b.Session.AddHandler(jtc.OnMemberAddForCounter(b.DB))
+	b.Session.AddHandler(jtc.OnMemberRemoveForCounter(b.DB))
+	b.Session.AddHandler(jtc.OnGuildCreateForCounter(b.DB))
 
 	b.Session.AddHandler(func(s *discordgo.Session, g *discordgo.GuildCreate) {
 		if g == nil || g.Guild == nil || g.ID == "" || b.Policy == nil {

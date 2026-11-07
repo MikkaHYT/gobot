@@ -10,6 +10,7 @@ import (
 	"gobot/internal/commands"
 	"gobot/internal/commands/filter"
 	"gobot/internal/commands/giveaway"
+	"gobot/internal/commands/jtc"
 	"gobot/internal/commands/juicewrld"
 	"gobot/internal/commands/lastfm"
 	"gobot/internal/commands/leveling"
@@ -63,6 +64,7 @@ func main() {
 		ripper.Commands,
 		radio.Commands,
 		voice.Commands,
+		jtc.Commands,
 		leveling.Commands,
 		giveaway.Commands,
 	); err != nil {

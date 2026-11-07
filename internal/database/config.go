@@ -38,6 +38,7 @@ type GuildConfig struct {
 	BlacklistedUserIDs             []string `json:"blacklisted_users"`
 	VoiceMasterTriggerChannelID    string   `json:"voicemaster_trigger_channel_id"`
 	VoiceMasterCategoryID          string   `json:"voicemaster_category_id"`
+	JTCMemberCounterChannelID      string   `json:"jtc_member_counter_channel_id"`
 	InviteFilterEnabled            bool     `json:"invite_filter_enabled"`
 	InviteFilterPunishment         string   `json:"invite_filter_punishment"`
 	InviteFilterWhitelistedRoleIDs []string `json:"invite_filter_whitelisted_roles"`
@@ -113,6 +114,7 @@ const (
 	SettingBlacklistedUserIDs           GuildSetting = "blacklisted_users"
 	SettingVoiceMasterTriggerChannelID  GuildSetting = "voicemaster_trigger_channel_id"
 	SettingVoiceMasterCategoryID        GuildSetting = "voicemaster_category_id"
+	SettingJTCMemberCounterChannelID    GuildSetting = "jtc_member_counter_channel_id"
 	SettingImageMuteRoleID              GuildSetting = "imagemute_role_id"
 	SettingReactionMuteRoleID           GuildSetting = "reactionmute_role_id"
 	SettingInviteFilterEnabled          GuildSetting = "invite_filter_enabled"
@@ -201,6 +203,7 @@ var validGuildColumns = map[GuildSetting]string{
 	SettingBlacklistedUserIDs:           "blacklisted_users",
 	SettingVoiceMasterTriggerChannelID:  "voicemaster_trigger_channel_id",
 	SettingVoiceMasterCategoryID:        "voicemaster_category_id",
+	SettingJTCMemberCounterChannelID:    "jtc_member_counter_channel_id",
 	SettingInviteFilterEnabled:          "invite_filter_enabled",
 	SettingInviteFilterPunishment:       "invite_filter_punishment",
 	SettingInviteFilterWhitelistedRoles: "invite_filter_whitelisted_roles",
@@ -264,6 +267,7 @@ func (d *DB) GetGuildConfig(guildID string) (*GuildConfig, error) {
 		BlacklistedUserIDs:             make([]string, 0),
 		VoiceMasterTriggerChannelID:    "",
 		VoiceMasterCategoryID:          "",
+		JTCMemberCounterChannelID:      "",
 		InviteFilterEnabled:            false,
 		InviteFilterPunishment:         "delete",
 		InviteFilterWhitelistedRoleIDs: make([]string, 0),
@@ -304,7 +308,7 @@ func (d *DB) GetGuildConfig(guildID string) (*GuildConfig, error) {
 	          radio_restriction_mode, radio_autojoin_channel_id, radio_player_channel_id, levelup_messages_enabled,
 	          jail_role_id, jail_channel_id, mute_role_id, imagemute_role_id, reactionmute_role_id,
 	          blacklisted_channels, blacklisted_roles, blacklisted_users,
-	          voicemaster_trigger_channel_id, voicemaster_category_id,
+	          voicemaster_trigger_channel_id, voicemaster_category_id, jtc_member_counter_channel_id,
 	          invite_filter_enabled, invite_filter_punishment, invite_filter_whitelisted_roles,
 	          word_filter_whitelisted_roles, word_filter_punishment, xp_multiplier,
 	          ignored_level_channel_ids, level_roles_stack, locked_channels,
@@ -339,6 +343,7 @@ func (d *DB) GetGuildConfig(guildID string) (*GuildConfig, error) {
 		&blUsersJSON,
 		&cfg.VoiceMasterTriggerChannelID,
 		&cfg.VoiceMasterCategoryID,
+		&cfg.JTCMemberCounterChannelID,
 		&inviteFilterEnabledStr,
 		&cfg.InviteFilterPunishment,
 		&inviteRolesJSON,

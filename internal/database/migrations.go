@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-const CurrentSchemaVersion = 4
+const CurrentSchemaVersion = 5
 
 type migrationStep struct {
 	version int
@@ -83,6 +83,23 @@ var migrations = []migrationStep{
 			}
 			if _, err := tx.ExecContext(ctx, "ALTER TABLE guild_configs ADD COLUMN bot_protect_trusted_users TEXT DEFAULT '[]'"); err != nil {
 				return fmt.Errorf("failed adding bot_protect_trusted_users column: %w", err)
+			}
+			return nil
+		},
+	},
+	{
+		version: 5,
+		name:    "jtc_member_counter_channel",
+		up: func(ctx context.Context, tx *sql.Tx) error {
+			exists, err := columnExists(ctx, tx, "guild_configs", "jtc_member_counter_channel_id")
+			if err != nil {
+				return err
+			}
+			if exists {
+				return nil
+			}
+			if _, err := tx.ExecContext(ctx, "ALTER TABLE guild_configs ADD COLUMN jtc_member_counter_channel_id TEXT DEFAULT ''"); err != nil {
+				return fmt.Errorf("failed adding jtc_member_counter_channel_id column: %w", err)
 			}
 			return nil
 		},
@@ -196,6 +213,7 @@ const baseSchemaSQL = `
 		blacklisted_users TEXT DEFAULT '[]',
 		voicemaster_trigger_channel_id TEXT DEFAULT '',
 		voicemaster_category_id TEXT DEFAULT '',
+		jtc_member_counter_channel_id TEXT DEFAULT '',
 		invite_filter_enabled TEXT DEFAULT '0',
 		invite_filter_punishment TEXT DEFAULT 'delete',
 		invite_filter_whitelisted_roles TEXT DEFAULT '[]',

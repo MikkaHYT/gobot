@@ -1,4 +1,4 @@
-# Commands - 139 (317 Total)
+# Commands - 140 (318 Total)
 
 > prefix: `,`
 >
@@ -8,7 +8,7 @@
 
 > **Some permissions may be missing.**
 
-**Categories:** [Giveaway](#giveaway) (6) · [Juice WRLD](#juice-wrld) (38) · [Last.fm](#lastfm) (17) · [Leveling](#leveling) (15) · [Media & Fun](#media--fun) (27) · [Moderation](#moderation) (122) · [Server Configuration](#server-configuration) (43) · [Utility](#utility) (34) · [Voice & VC](#voice--vc) (15)
+**Categories:** [Giveaway](#giveaway) (6) · [Juice WRLD](#juice-wrld) (38) · [Last.fm](#lastfm) (17) · [Leveling](#leveling) (15) · [Media & Fun](#media--fun) (27) · [Moderation](#moderation) (122) · [Server Configuration](#server-configuration) (43) · [Utility](#utility) (34) · [Voice & VC](#voice--vc) (16)
 
 ---
 
@@ -160,7 +160,7 @@
 | > `status` | - | `,antimp3 status` | View current Anti-MP3 status | - |
 | > `strict` | - | `,antimp3 strict` | Enable strict Anti-MP3 audio protection (restricts admins) | - |
 | `antinuke` | `antinukeconfig` | `,antinuke pingprotect <...> \| botprotect <...> \| status` | Configures the server anti-nuke protections. | Manage Roles |
-| > `botprotect` | - | `,antinuke botprotect <enable\|disable\|status> \| exclude <@role> \| ...` | Manage bot-add protection | - |
+| > `botprotect` | - | `,antinuke botprotect <on\|off\|status> \| trust/untrust <@user> \| exclude <@role>` | Manage bot-add protection | - |
 | > `pingprotect` | - | `,antinuke pingprotect [count] <@role\|@everyone> \| exclude <@role> \| ...` | Manage ping protection rules | - |
 | > `status` | - | `,antinuke status` | Show the current anti-nuke configuration | - |
 | `autorole` | `ar`, `autoroles` | `,autorole <add @role \| remove @role \| clear \| list>` | Configures roles automatically assigned to new members on join. | Administrator |
@@ -370,10 +370,11 @@
 
 ---
 
-## Voice & VC - 1 (15 Total)
+## Voice & VC - 2 (16 Total)
 
 | Command | Aliases | Usage | Description | Permission |
 |---|---|---|---|---|
+| `jtc` | `jointocreate` | `,jtc [channel ID]` | Set up a Join to Create voice channel with a live human member counter. | Manage Channels |
 | `voice` | `vc`, `vm` | `,voice <subcommand> [args]` | Manage temporary voice channels. | - |
 | > `claim` | - | `,voice claim` | Claim ownership if owner left the room | - |
 | > `hide` | - | `,voice hide` | Hide your voice channel from everyone | - |
