@@ -1,4 +1,4 @@
-# Commands - 140 (318 Total)
+# Commands - 143 (321 Total)
 
 > prefix: `,`
 >
@@ -8,7 +8,7 @@
 
 > **Some permissions may be missing.**
 
-**Categories:** [Giveaway](#giveaway) (6) · [Juice WRLD](#juice-wrld) (38) · [Last.fm](#lastfm) (17) · [Leveling](#leveling) (15) · [Media & Fun](#media--fun) (27) · [Moderation](#moderation) (122) · [Server Configuration](#server-configuration) (43) · [Utility](#utility) (34) · [Voice & VC](#voice--vc) (16)
+**Categories:** [Giveaway](#giveaway) (6) · [Juice WRLD](#juice-wrld) (38) · [Last.fm](#lastfm) (17) · [Leveling](#leveling) (15) · [Media & Fun](#media--fun) (28) · [Moderation](#moderation) (122) · [Server Configuration](#server-configuration) (43) · [Utility](#utility) (35) · [Voice & VC](#voice--vc) (17)
 
 ---
 
@@ -116,7 +116,7 @@
 
 ---
 
-## Media & Fun - 14 (27 Total)
+## Media & Fun - 15 (28 Total)
 
 | Command | Aliases | Usage | Description | Permission |
 |---|---|---|---|---|
@@ -147,6 +147,7 @@
 | > `remove` | - | `,sticker remove <name\|ID>` | Remove a sticker from the server | - |
 | > `rename` | - | `,sticker rename <name\|ID> <new_name>` | Rename a server sticker | - |
 | > `steal` | - | `,sticker steal [name]` | Steal a sticker attached to a message or reply | - |
+| `upload` | - | `,upload <mp3 attachment>` | Turns an attached MP3 into a download embed. | - |
 
 ---
 
@@ -192,7 +193,7 @@
 | > `words remove` | - | `,filter words remove <word>` | Remove a word from the blacklist | - |
 | > `words unwhitelist` | - | `,filter words unwhitelist <@role\|roleID>` | Remove a role from word filter whitelist | - |
 | > `words whitelist` | - | `,filter words whitelist <@role\|roleID>` | Whitelist a role from word filter | - |
-| `forcenick` | `fnick`, `setnick` | `,forcenick <@user> <new nickname> \| list` | Forcibly change a member's nickname. | Manage Nicknames |
+| `forcenick` | `fn`, `fnick`, `setnick` | `,forcenick <@user> <new nickname> \| list` | Forcibly change a member's nickname. | Manage Nicknames |
 | `giverole` | `gr`, `addrole` | `,giverole <user> <role...>` | Gives a role to a server member. | Manage Roles |
 | `globalblacklist` | `gblacklist`, `gbl` | `,globalblacklist <add\|remove\|list> <@user\|server <id>\|id> [reason]` | Manage globally blacklisted users and servers across all guilds (bot owners only). | - |
 | > `add` | - | `,globalblacklist add <@user\|server <id>\|id> [reason]` | Globally blacklist a user or server from bot usage | - |
@@ -329,7 +330,7 @@
 
 ---
 
-## Utility - 24 (34 Total)
+## Utility - 25 (35 Total)
 
 | Command | Aliases | Usage | Description | Permission |
 |---|---|---|---|---|
@@ -365,16 +366,18 @@
 | > `raw` | - | `,tag raw <name>` | View unformatted raw tag source | - |
 | > `search` | - | `,tag search <query>` | Search for server tags by keyword | - |
 | `translate` | `trans`, `tr` | `,translate [target_lang] <text\|reply>` | Translate text into another language (default: English). | - |
+| `tz` | `timezone` | `,tz [set <city> \| @user]` | Shows your current time, or someone else's, in their configured timezone. | - |
 | `urban` | `ud`, `ub` | `,urban <term>` | Searches Urban Dictionary for a word or phrase | - |
 | `userinfo` | `ui`, `whois` | `,userinfo (@user)` | Displays detailed information about a user. | - |
 
 ---
 
-## Voice & VC - 2 (16 Total)
+## Voice & VC - 3 (17 Total)
 
 | Command | Aliases | Usage | Description | Permission |
 |---|---|---|---|---|
 | `jtc` | `jointocreate` | `,jtc [channel ID]` | Set up a Join to Create voice channel with a live human member counter. | Manage Channels |
+| `jtcinterface` | `jtcpanel`, `vcinterface` | `,jtcinterface #channel\|disable` | Post the voice channel control panel in a text channel for everyone to use. | Manage Channels |
 | `voice` | `vc`, `vm` | `,voice <subcommand> [args]` | Manage temporary voice channels. | - |
 | > `claim` | - | `,voice claim` | Claim ownership if owner left the room | - |
 | > `hide` | - | `,voice hide` | Hide your voice channel from everyone | - |

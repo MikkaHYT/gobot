@@ -109,6 +109,7 @@ The setup dashboard covers general server settings, mod logs, roles, starboard, 
 | `BACKUP_RETENTION_COUNT` | No | `7` | Number of backups kept |
 | `MAX_MEDIA_DOWNLOAD_SIZE_MB` | No | `50` | Ripper download size limit |
 | `DATA_DIR` | No | `data` | Base data directory |
+| `STATUS` | No | `🔗 discord.gg/jw3` | Text shown as the bot's custom status |
 
 See [`.env.example`](.env.example) for the rest of the options and their defaults.
 

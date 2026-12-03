@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-const CurrentSchemaVersion = 5
+const CurrentSchemaVersion = 7
 
 type migrationStep struct {
 	version int
@@ -100,6 +100,37 @@ var migrations = []migrationStep{
 			}
 			if _, err := tx.ExecContext(ctx, "ALTER TABLE guild_configs ADD COLUMN jtc_member_counter_channel_id TEXT DEFAULT ''"); err != nil {
 				return fmt.Errorf("failed adding jtc_member_counter_channel_id column: %w", err)
+			}
+			return nil
+		},
+	},
+	{
+		version: 6,
+		name:    "jtc_interface_channel",
+		up: func(ctx context.Context, tx *sql.Tx) error {
+			exists, err := columnExists(ctx, tx, "guild_configs", "jtc_interface_channel_id")
+			if err != nil {
+				return err
+			}
+			if exists {
+				return nil
+			}
+			if _, err := tx.ExecContext(ctx, "ALTER TABLE guild_configs ADD COLUMN jtc_interface_channel_id TEXT DEFAULT ''"); err != nil {
+				return fmt.Errorf("failed adding jtc_interface_channel_id column: %w", err)
+			}
+			return nil
+		},
+	},
+	{
+		version: 7,
+		name:    "user_timezones",
+		up: func(ctx context.Context, tx *sql.Tx) error {
+			if _, err := tx.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS user_timezones (
+				user_id TEXT PRIMARY KEY,
+				timezone TEXT NOT NULL,
+				updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+			);`); err != nil {
+				return fmt.Errorf("failed creating user_timezones table: %w", err)
 			}
 			return nil
 		},
@@ -214,6 +245,7 @@ const baseSchemaSQL = `
 		voicemaster_trigger_channel_id TEXT DEFAULT '',
 		voicemaster_category_id TEXT DEFAULT '',
 		jtc_member_counter_channel_id TEXT DEFAULT '',
+		jtc_interface_channel_id TEXT DEFAULT '',
 		invite_filter_enabled TEXT DEFAULT '0',
 		invite_filter_punishment TEXT DEFAULT 'delete',
 		invite_filter_whitelisted_roles TEXT DEFAULT '[]',
@@ -303,6 +335,11 @@ const baseSchemaSQL = `
 		reason TEXT DEFAULT 'AFK',
 		since_timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 		PRIMARY KEY(guild_id, user_id)
+	);
+	CREATE TABLE IF NOT EXISTS user_timezones (
+		user_id TEXT PRIMARY KEY,
+		timezone TEXT NOT NULL,
+		updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 	);
 	CREATE TABLE IF NOT EXISTS embed_templates (
 		guild_id TEXT NOT NULL,

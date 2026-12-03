@@ -89,7 +89,7 @@ func (c *RadioGroupCmd) ensureConnected(ctx *bot.Context, suppressAutoplay ...bo
 
 	voiceState, err := GetUserVoiceState(ctx.Session, ctx.Message.GuildID, ctx.Message.Author.ID)
 	if err != nil || voiceState == nil || voiceState.ChannelID == "" {
-		return nil, fmt.Errorf("please connect to a voice channel before using this command")
+		return nil, fmt.Errorf("Please connect to a voice channel before using this command.")
 	}
 
 	if err := checkBotVoicePermissions(ctx.Session, ctx.Message.GuildID, voiceState.ChannelID); err != nil {

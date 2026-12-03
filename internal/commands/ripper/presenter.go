@@ -174,7 +174,7 @@ func (p *DiscordPresenter) handleError(ctx context.Context, err error) {
 	}
 
 	embed := &discordgo.MessageEmbed{
-		Description: desc,
+		Description: bot.EmojiError() + " " + desc,
 		Color:       helpers.ColorError,
 	}
 

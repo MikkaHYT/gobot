@@ -215,21 +215,20 @@ func initCommandRegistry() *commands.Registry {
 	return registry
 }
 
-// botCustomStatus is the text shown next to the bot's name in the member list.
-const botCustomStatus = "🔗 discord.gg/jw3"
-
-func onReady(s *discordgo.Session, event *discordgo.Ready) {
-	// The gateway can drop presence updates (op 3) sent immediately after a
-	// connect/reconnect, so apply it off the handler goroutine with retries.
-	helpers.Spawn(func() {
-		applyCustomStatus(context.Background(), s)
-	})
+func onReady(status string) func(*discordgo.Session, *discordgo.Ready) {
+	return func(s *discordgo.Session, event *discordgo.Ready) {
+		// The gateway can drop presence updates (op 3) sent immediately after a
+		// connect/reconnect, so apply it off the handler goroutine with retries.
+		helpers.Spawn(func() {
+			applyCustomStatus(context.Background(), s, status)
+		})
+	}
 }
 
 // applyCustomStatus pushes the custom status and confirms it with a log line so
 // it is verifiable in the console output.
-func applyCustomStatus(ctx context.Context, s *discordgo.Session) {
-	if s == nil {
+func applyCustomStatus(ctx context.Context, s *discordgo.Session, status string) {
+	if s == nil || status == "" {
 		return
 	}
 	const maxAttempts = 5
@@ -238,9 +237,9 @@ func applyCustomStatus(ctx context.Context, s *discordgo.Session) {
 			return
 		}
 
-		if err := s.UpdateCustomStatus(botCustomStatus); err != nil {
+		if err := s.UpdateCustomStatus(status); err != nil {
 			if attempt == maxAttempts {
-				bot.Warnf("[SESSION] Failed to set custom status %q after %d attempts: %v", botCustomStatus, maxAttempts, err)
+				bot.Warnf("[SESSION] Failed to set custom status %q after %d attempts: %v", status, maxAttempts, err)
 				return
 			}
 			delay := time.Duration(1<<uint(attempt)) * time.Second
@@ -257,13 +256,13 @@ func applyCustomStatus(ctx context.Context, s *discordgo.Session) {
 			continue
 		}
 
-		bot.Infof("[SESSION] Custom status set successfully (attempt %d/%d): %q", attempt, maxAttempts, botCustomStatus)
+		bot.Infof("[SESSION] Custom status set successfully (attempt %d/%d): %q", attempt, maxAttempts, status)
 		return
 	}
 }
 
 func registerListeners(b *bot.Bot) {
-	b.Session.AddHandler(onReady)
+	b.Session.AddHandler(onReady(b.Config.CustomStatus))
 	b.Session.AddHandler(listeners.OnAFKMessageCreate(b.DB, b.Config.Prefix))
 	b.Session.AddHandler(listeners.OnLevelingMessageCreate(b.DB))
 	b.Session.AddHandler(listeners.OnGuildChannelCreate(b.DB))
@@ -335,6 +334,10 @@ func initApplication(b *bot.Bot, cfg *config.Config) {
 		return
 	}
 
+	if errEmoji := bot.SyncApplicationEmojis(b.Session, app.ID); errEmoji != nil {
+		bot.Warnf("[EMOJI] Failed to scan application emojis: %v (using plain emoji fallbacks)", errEmoji)
+	}
+
 	if app.Owner != nil && app.Owner.ID != "" {
 		cfg.OwnerIDs = append(cfg.OwnerIDs, app.Owner.ID)
 	}
@@ -369,7 +372,7 @@ func startBackgroundWorkers(b *bot.Bot) {
 	giveaway.InitGiveawayScheduler(b.Session, b.DB)
 	// Re-assert the custom status so it reappears if Discord resets presence.
 	b.StartPeriodicWorker("custom_status", 30*time.Minute, func(ctx context.Context) {
-		applyCustomStatus(ctx, b.Session)
+		applyCustomStatus(ctx, b.Session, b.Config.CustomStatus)
 	})
 	b.StartPeriodicWorker("temp_roles", 30*time.Second, func(ctx context.Context) {
 		listeners.ProcessExpiredTempRoles(ctx, b.Session, b.DB)
@@ -402,15 +405,39 @@ func startBackgroundWorkers(b *bot.Bot) {
 	})
 }
 
+// shutdownTimeout caps how long the graceful shutdown may take. A shutdown step
+// that wedges on network I/O or a stuck worker must not keep the process alive.
+const shutdownTimeout = 20 * time.Second
+
 func waitForShutdown(b *bot.Bot, cfg *config.Config) {
 	bot.SendConsoleWebhook(cfg.ConsoleWebhookURL, "Bot Started", fmt.Sprintf("GoBot is online and running (Prefix: `%s`).", cfg.Prefix), helpers.ColorSuccess)
 	bot.Infof("GoBot is online and running (Prefix: '%s'). Press CTRL-C to shut down.", cfg.Prefix)
 
-	stop := make(chan os.Signal, 1)
+	stop := make(chan os.Signal, 2)
 	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
 	<-stop
 
-	shutdown(b, cfg)
+	// A second CTRL-C (or SIGTERM) must always kill the process, even when a
+	// shutdown step is blocked on network or Discord gateway I/O.
+	go func() {
+		<-stop
+		fmt.Fprintln(os.Stderr, "[SHUTDOWN] Second signal received; exiting immediately.")
+		os.Exit(1)
+	}()
+
+	done := make(chan struct{})
+	go func() {
+		shutdown(b, cfg)
+		close(done)
+	}()
+
+	select {
+	case <-done:
+		bot.Infof("[SHUTDOWN] Shutdown complete.")
+	case <-time.After(shutdownTimeout):
+		bot.Warnf("[SHUTDOWN] Shutdown did not finish within %s; forcing exit.", shutdownTimeout)
+		os.Exit(1)
+	}
 }
 
 func shutdown(b *bot.Bot, cfg *config.Config) {

@@ -33,6 +33,10 @@ type Bot struct {
 
 const (
 	retentionDays = 60
+
+	// workerShutdownTimeout bounds how long Stop waits for background workers.
+	// Without it a worker stuck on network I/O would hang CTRL-C forever.
+	workerShutdownTimeout = 5 * time.Second
 )
 
 type periodicWorkerDef struct {
@@ -208,7 +212,16 @@ func (b *Bot) Stop() {
 		listeners.GlobalEmbedSessions.Stop()
 		listeners.GlobalPaginationStore.Stop()
 
-		b.wg.Wait()
+		workersDone := make(chan struct{})
+		go func() {
+			b.wg.Wait()
+			close(workersDone)
+		}()
+		select {
+		case <-workersDone:
+		case <-time.After(workerShutdownTimeout):
+			logger.Warnf("[SHUTDOWN] Background workers did not stop within %s; continuing shutdown", workerShutdownTimeout)
+		}
 
 		if b.DB != nil {
 			if err := b.DB.Close(); err != nil {

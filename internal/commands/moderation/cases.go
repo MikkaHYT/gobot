@@ -216,7 +216,7 @@ func (c *ReasonCmd) Execute(ctx *bot.Context) error {
 type ForcenickCmd struct{}
 
 func (c *ForcenickCmd) Name() string        { return "forcenick" }
-func (c *ForcenickCmd) Aliases() []string   { return []string{"fnick", "setnick"} }
+func (c *ForcenickCmd) Aliases() []string   { return []string{"fn", "fnick", "setnick"} }
 func (c *ForcenickCmd) Category() string    { return "Moderation" }
 func (c *ForcenickCmd) Description() string { return "Forcibly change a member's nickname." }
 func (c *ForcenickCmd) Usage() string       { return "<@user> <new nickname> | list" }

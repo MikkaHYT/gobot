@@ -7,6 +7,7 @@ import (
 	"gobot/internal/commands/giveaway"
 	"gobot/internal/commands/juicewrld"
 	"gobot/internal/commands/radio"
+	"gobot/internal/commands/voice"
 	"gobot/internal/listeners"
 
 	"github.com/bwmarrin/discordgo"
@@ -53,6 +54,12 @@ func newInteractionRoutes(b *bot.Bot) []interactionRoute {
 			handle: func(s *discordgo.Session, i *discordgo.InteractionCreate) {
 				radio.OnRadioInteraction(b.Radio, s, i)
 			},
+		},
+
+		{
+			prefixes:      []string{"vcpanel_"},
+			canonicalName: "voice",
+			handle:        voice.OnVoiceControlInteraction,
 		},
 
 		{

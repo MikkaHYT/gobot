@@ -13,6 +13,17 @@ import (
 	"github.com/bwmarrin/discordgo"
 )
 
+// voiceReconnectBackoff spaces out reconnect attempts. A single failed attempt
+// used to end the radio session permanently, so a brief gateway hiccup (which can
+// delay the voice server/state updates a reconnect needs) killed playback until
+// someone re-issued a play command.
+var voiceReconnectBackoff = []time.Duration{
+	2 * time.Second,
+	3 * time.Second,
+	5 * time.Second,
+	8 * time.Second,
+}
+
 type InactivityConfig struct {
 	EmptyChannelDelay time.Duration
 }
@@ -666,71 +677,92 @@ func (m *Module) processVoiceLoss(ctx context.Context, guildID, channelID string
 	}
 
 	if !m.startWorker(func() {
-		waitTimer := time.NewTimer(2 * time.Second)
-		select {
-		case <-m.workerCtx.Done():
-			waitTimer.Stop()
-			return
-		case <-waitTimer.C:
-		}
+		for attempt, delay := range voiceReconnectBackoff {
+			waitTimer := time.NewTimer(delay)
+			select {
+			case <-m.workerCtx.Done():
+				waitTimer.Stop()
+				return
+			case <-waitTimer.C:
+			}
 
-		s.mu.Lock()
-		if s.stopping || s.sessionEpoch != epoch || s.phase != PhaseRecovering {
-			s.mu.Unlock()
-			return
-		}
-		s.voiceTransition = true
-		s.mu.Unlock()
-		defer func() {
 			s.mu.Lock()
+			if s.stopping || s.sessionEpoch != epoch || s.phase != PhaseRecovering {
+				s.voiceTransition = false
+				s.mu.Unlock()
+				return
+			}
+			s.voiceTransition = true
+			s.mu.Unlock()
+
+			s.voiceJoinMu.Lock()
+			joinCtx, cancelJoin := bindVoiceReconnectEpoch(m.workerCtx, s, epoch)
+			conn, errJoin := m.voice.Join(withVoiceReconnectEpoch(joinCtx, epoch), guildID, targetChannel)
+			cancelJoin()
+			s.voiceJoinMu.Unlock()
+
+			s.mu.Lock()
+			if s.stopping || s.sessionEpoch != epoch || s.phase != PhaseRecovering {
+				s.voiceTransition = false
+				s.mu.Unlock()
+				if conn != nil {
+					conn.Close()
+				}
+				return
+			}
+			if errJoin == nil && conn != nil {
+				s.voice = conn
+				s.voiceChannelID = targetChannel
+				if s.textChannelID == "" {
+					s.textChannelID = targetChannel
+				}
+				s.phase = PhaseLoading
+				s.voiceTransition = false
+				s.mu.Unlock()
+
+				m.startNext(guildID)
+				return
+			}
 			s.voiceTransition = false
 			s.mu.Unlock()
-		}()
 
-		s.voiceJoinMu.Lock()
-		joinCtx, cancelJoin := bindVoiceReconnectEpoch(m.workerCtx, s, epoch)
-		conn, errJoin := m.voice.Join(withVoiceReconnectEpoch(joinCtx, epoch), guildID, targetChannel)
-		cancelJoin()
-		s.voiceJoinMu.Unlock()
-
-		s.mu.Lock()
-		if s.stopping || s.sessionEpoch != epoch || s.phase != PhaseRecovering {
-			s.mu.Unlock()
 			if conn != nil {
 				conn.Close()
 			}
-			return
-		}
-		if errJoin != nil || conn == nil {
-			s.beginStoppingLocked()
-			s.finishStoppingLocked(m.now())
-			finalEpoch := s.sessionEpoch
-			finalGen := s.playbackGeneration
-			s.mu.Unlock()
-			if conn != nil {
-				conn.Close()
+			if m.warn != nil && errJoin != nil {
+				m.warn(fmt.Errorf("voice loss reconnect attempt %d/%d failed for guild %s: %w", attempt+1, len(voiceReconnectBackoff), guildID, errJoin))
 			}
+			if m.workerCtx.Err() != nil {
+				return
+			}
+			// Clear the stale gateway voice state before retrying so Discord
+			// sends a fresh voice server/state pair for the next join.
 			if m.voice != nil {
 				_ = m.voice.Disconnect(m.workerCtx, guildID)
 			}
-			if m.controller != nil {
-				m.syncControllerAsync(m.workerCtx, guildID, finalEpoch, finalGen)
-			}
-			if m.warn != nil && errJoin != nil {
-				m.warn(fmt.Errorf("voice loss reconnect failed for guild %s: %w", guildID, errJoin))
-			}
+		}
+
+		// All attempts failed: stop the session cleanly. The queue is cleared so
+		// the next play command starts from a predictable state.
+		s.mu.Lock()
+		if s.stopping || s.sessionEpoch != epoch || s.phase != PhaseRecovering {
+			s.mu.Unlock()
 			return
 		}
-
-		s.voice = conn
-		s.voiceChannelID = targetChannel
-		if s.textChannelID == "" {
-			s.textChannelID = targetChannel
-		}
-		s.phase = PhaseLoading
+		s.beginStoppingLocked()
+		s.finishStoppingLocked(m.now())
+		finalEpoch := s.sessionEpoch
+		finalGen := s.playbackGeneration
 		s.mu.Unlock()
-
-		m.startNext(guildID)
+		if m.voice != nil {
+			_ = m.voice.Disconnect(m.workerCtx, guildID)
+		}
+		if m.controller != nil {
+			m.syncControllerAsync(m.workerCtx, guildID, finalEpoch, finalGen)
+		}
+		if m.warn != nil {
+			m.warn(fmt.Errorf("voice loss reconnect failed for guild %s after %d attempts", guildID, len(voiceReconnectBackoff)))
+		}
 	}) {
 		return
 	}

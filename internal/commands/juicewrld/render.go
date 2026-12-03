@@ -86,7 +86,7 @@ func RenderCommandResponse(ctx *bot.Context, opts RenderOptions) error {
 	var snippetMediaGallery []map[string]interface{}
 	var fileSnipCount int
 	if opts.CommandName == "snip" {
-		snippetMediaGallery, fileSnipCount = loadSnippetMedia(apiCtx, titleName)
+		snippetMediaGallery, fileSnipCount = loadSnippetMedia(apiCtx, song)
 	}
 
 	headerSection := buildSongInfoHeader(song, opts.CommandName, opts.ArtistFilter, fileSnipCount)
@@ -242,31 +242,50 @@ func buildSongInfoHeader(song jw.Song, commandName, artistFilter string, fileSni
 	return section
 }
 
-func loadSnippetMedia(apiCtx context.Context, titleName string) ([]map[string]interface{}, int) {
-	var snippetMediaGallery []map[string]interface{}
-	var fileSnipCount int
+// BuildLeakCard renders the card the leak command answers with for the best
+// archive match of query, without posting it anywhere. It reports false when
+// the archive has no matching song or no files to offer for it.
+func BuildLeakCard(ctx context.Context, query string) ([]map[string]interface{}, bool) {
+	query = strings.TrimSpace(query)
+	if query == "" {
+		return nil, false
+	}
 
-	browseItems, err := jw.BrowseJuiceWRLDFiles(apiCtx, titleName, "")
-	if err != nil {
-		return nil, 0
+	apiCtx, cancel := context.WithTimeout(ctx, jw.GetJuiceAPITimeout())
+	defer cancel()
+
+	songs, err := jw.SearchJuiceWRLDSongs(apiCtx, query, "")
+	if err != nil || len(songs) == 0 {
+		return nil, false
 	}
-	seenPaths := make(map[string]bool)
-	seenFileNames := make(map[string]bool)
-	for _, item := range browseItems {
-		nameLower := strings.ToLower(item.Name)
-		if item.Type == "file" && !seenPaths[item.Path] && !seenFileNames[nameLower] && (strings.Contains(item.Path, "Snippets/") || strings.Contains(item.Path, "Snippets-Old/")) {
-			seenPaths[item.Path] = true
-			seenFileNames[nameLower] = true
-			fileSnipCount++
-			dlURL := jw.GetDownloadURL(item.Path)
-			snippetMediaGallery = append(snippetMediaGallery, map[string]interface{}{
-				"media": map[string]interface{}{
-					"url": dlURL,
-				},
-			})
-		}
+	songs = jw.FilterValidSongs(songs, "leak")
+	songs = jw.SortBestMatch(songs, query, "leak")
+	if len(songs) == 0 {
+		return nil, false
 	}
-	return snippetMediaGallery, fileSnipCount
+
+	song := songs[0]
+	body := renderLeakSection(apiCtx, song)
+	if len(body) == 0 {
+		return nil, false
+	}
+
+	components := []map[string]interface{}{buildSongInfoHeader(song, "leak", "", 0)}
+	components = append(components, body...)
+	return components, true
+}
+
+func loadSnippetMedia(apiCtx context.Context, song jw.Song) ([]map[string]interface{}, int) {
+	urls := jw.FindSnippetFiles(apiCtx, song)
+	snippetMediaGallery := make([]map[string]interface{}, 0, len(urls))
+	for _, url := range urls {
+		snippetMediaGallery = append(snippetMediaGallery, map[string]interface{}{
+			"media": map[string]interface{}{
+				"url": url,
+			},
+		})
+	}
+	return snippetMediaGallery, len(snippetMediaGallery)
 }
 
 func renderLeakSection(apiCtx context.Context, song jw.Song) []map[string]interface{} {
@@ -571,12 +590,7 @@ func buildVersionSelectMenu(songs []jw.Song, selectedIdx int, customID string) m
 func ExecuteSearchCommand(ctx *bot.Context, commandName string, query string, category string) error {
 	rawQuery := strings.TrimSpace(query)
 	if rawQuery == "" {
-		embed := &discordgo.MessageEmbed{
-			Description: fmt.Sprintf("Usage: `%s%s <song_name>`", ctx.Prefix, commandName),
-			Color:       helpers.ColorDefault,
-		}
-		_, err := ctx.ReplyEmbed(embed)
-		return err
+		return ctx.SendError(fmt.Sprintf("Usage: `%s%s <song_name>`", ctx.Prefix, commandName))
 	}
 
 	searchQuery := rawQuery
@@ -610,19 +624,15 @@ func ExecuteSearchCommand(ctx *bot.Context, commandName string, query string, ca
 
 	if err != nil {
 		bot.Errorf("[JUICEWRLD] API error for query '%s': %v", searchQuery, err)
-		_ = helpers.PatchCV2Message(ctx.Session, statusMsg.ChannelID, statusMsg.ID, []map[string]interface{}{
-			helpers.TextDisplay(fmt.Sprintf("An error occurred while searching for `%s`. Please try again later.", searchQuery)),
-		}, nil)
-		return nil
+		_ = ctx.Session.ChannelMessageDelete(statusMsg.ChannelID, statusMsg.ID)
+		return ctx.SendError(fmt.Sprintf("An error occurred while searching for `%s`. Please try again later.", searchQuery))
 	}
 
 	songs = jw.FilterValidSongs(songs, commandName)
 
 	if len(songs) == 0 {
-		_ = helpers.PatchCV2Message(ctx.Session, statusMsg.ChannelID, statusMsg.ID, []map[string]interface{}{
-			helpers.TextDisplay(fmt.Sprintf("No results found matching `%s`.", searchQuery)),
-		}, nil)
-		return nil
+		_ = ctx.Session.ChannelMessageDelete(statusMsg.ChannelID, statusMsg.ID)
+		return ctx.SendError(fmt.Sprintf("No results found matching `%s`.", searchQuery))
 	}
 
 	if commandName == "snip" && len(songs) > 0 {
@@ -739,14 +749,8 @@ func filterSongsWithSnippets(apiCtx context.Context, songs []jw.Song) []jw.Song 
 		limit = 3
 	}
 	for i := 0; i < limit; i++ {
-		s := songs[i]
-		if browseItems, err := jw.BrowseJuiceWRLDFiles(apiCtx, s.GetName(), ""); err == nil {
-			for _, item := range browseItems {
-				if item.Type == "file" && (strings.Contains(item.Path, "Snippets/") || strings.Contains(item.Path, "Snippets-Old/")) {
-					withSnippets = append(withSnippets, s)
-					break
-				}
-			}
+		if len(jw.FindSnippetFiles(apiCtx, songs[i])) > 0 {
+			withSnippets = append(withSnippets, songs[i])
 		}
 	}
 	if len(withSnippets) > 0 {

@@ -1,18 +1,19 @@
 package helpers
 
-// Embed colours are disabled across the bot: every embed is sent with no colour
-// at all. Discord omits the side bar when the colour is 0, so all of these
-// constants resolve to 0 and call sites keep compiling unchanged.
-var ColorDefault = 0
-
+// Shared embed palette. Command feedback uses these so every success, error and
+// warning embed has the same side bar colour.
 const (
-	ColorSuccess   = 0
-	ColorError     = 0
-	ColorDarkRed   = 0
-	ColorWarn      = 0
-	ColorPending   = 0
-	ColorInfo      = 0
+	ColorSuccess = 0x0FF000 // approve green
+	ColorError   = 0xFF0000 // deny red
+	ColorWarn    = 0xFFF000 // warn yellow
+	ColorPending = 0xFFF000 // warn yellow
+	ColorDarkRed = 0xFF0000 // deny red
+	ColorInfo    = 0xFFF000 // warn yellow
+
+	// Decorative colours outside the status palette stay unset.
 	ColorPurple    = 0
 	ColorBlurple   = 0
 	ColorStarboard = 0
 )
+
+var ColorDefault = 0

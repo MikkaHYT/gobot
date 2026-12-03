@@ -15,6 +15,12 @@ func isAudioAttachment(att *discordgo.MessageAttachment, strict bool) bool {
 		return false
 	}
 
+	// Discord voice messages are audio attachments carrying waveform data. They
+	// are normal chat messages, not shared music files, so they stay allowed.
+	if att.Waveform != "" {
+		return false
+	}
+
 	if att.ContentType != "" && strings.HasPrefix(strings.ToLower(att.ContentType), "audio/") {
 		return true
 	}
@@ -35,6 +41,35 @@ func isAudioAttachment(att *discordgo.MessageAttachment, strict bool) bool {
 		}
 	}
 	return false
+}
+
+func firstAudioAttachment(attachments []*discordgo.MessageAttachment, strict bool) (string, bool) {
+	for _, att := range attachments {
+		if isAudioAttachment(att, strict) {
+			return att.Filename, true
+		}
+	}
+	return "", false
+}
+
+// findAudioAttachment checks the message's own attachments and the snapshots of
+// forwarded messages, which carry their files outside the top-level attachments.
+func findAudioAttachment(m *discordgo.Message, strict bool) (filename string, forwarded bool, found bool) {
+	if m == nil {
+		return "", false, false
+	}
+	if name, ok := firstAudioAttachment(m.Attachments, strict); ok {
+		return name, false, true
+	}
+	for _, snapshot := range m.MessageSnapshots {
+		if snapshot.Message == nil {
+			continue
+		}
+		if name, ok := firstAudioAttachment(snapshot.Message.Attachments, strict); ok {
+			return name, true, true
+		}
+	}
+	return "", false, false
 }
 
 func isRadioPlayCommand(content, serverPrefix string) bool {
@@ -80,7 +115,7 @@ func OnMessageCreateForAntiMP3(db *database.DB) func(s *discordgo.Session, m *di
 			return
 		}
 
-		if len(m.Attachments) == 0 {
+		if m.Flags&discordgo.MessageFlagsIsVoiceMessage != 0 {
 			return
 		}
 
@@ -115,29 +150,24 @@ func OnMessageCreateForAntiMP3(db *database.DB) func(s *discordgo.Session, m *di
 		}
 
 		strict := mode == "strict"
-		hasAudio := false
-		var matchedFilename string
-
-		for _, att := range m.Attachments {
-			if isAudioAttachment(att, strict) {
-				hasAudio = true
-				matchedFilename = att.Filename
-				break
-			}
-		}
-
+		matchedFilename, forwarded, hasAudio := findAudioAttachment(m.Message, strict)
 		if !hasAudio {
 			return
 		}
 
 		_ = s.ChannelMessageDelete(m.ChannelID, m.ID)
 
+		reason := fmt.Sprintf("Deleted attachment: %s", matchedFilename)
+		if forwarded {
+			reason = fmt.Sprintf("Deleted forwarded attachment: %s", matchedFilename)
+		}
+
 		modlog.Log(s, db, &modlog.MemberAuditEvent{
 			GuildID:   m.GuildID,
 			Action:    "Audio Upload Deleted (Anti-MP3)",
 			User:      m.Author,
 			Moderator: nil,
-			Reason:    fmt.Sprintf("Deleted attachment: %s", matchedFilename),
+			Reason:    reason,
 		})
 	}
 }

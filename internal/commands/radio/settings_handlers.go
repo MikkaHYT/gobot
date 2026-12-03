@@ -272,10 +272,12 @@ func (c *RadioGroupCmd) handle247(ctx *bot.Context) error {
 
 	status := "Disabled"
 	color := helpers.ColorError
+	emoji := bot.EmojiError()
 	desc := "24/7 Mode disabled."
 	if newState {
 		status = "Enabled"
 		color = helpers.ColorSuccess
+		emoji = bot.EmojiSuccess()
 		if isConnected {
 			desc = "24/7 Mode enabled. The bot will remain in the voice channel indefinitely."
 		} else {
@@ -285,7 +287,7 @@ func (c *RadioGroupCmd) handle247(ctx *bot.Context) error {
 
 	embed := &discordgo.MessageEmbed{
 		Title:       fmt.Sprintf("24/7 Mode %s", status),
-		Description: desc,
+		Description: emoji + " " + desc,
 		Color:       color,
 	}
 	_, err := ctx.ReplyEmbed(embed)

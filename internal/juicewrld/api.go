@@ -247,10 +247,14 @@ func BuildFullImageURL(imgURL string) string {
 	if strings.HasPrefix(imgURL, "http://") || strings.HasPrefix(imgURL, "https://") {
 		return imgURL
 	}
-	if !strings.HasPrefix(imgURL, "/") {
-		imgURL = "/" + imgURL
+	// Site assets such as /assets/wod.webp are served from the API root.
+	if strings.HasPrefix(imgURL, "/") {
+		return getJuiceAPIBase() + imgURL
 	}
-	return getJuiceAPIBase() + imgURL
+	// Archive paths (cover art) are served by the download endpoint instead of
+	// the site root. Raw archive paths contain spaces, which is not a valid URL
+	// and makes Discord reject the whole message, so they must be escaped.
+	return GetDownloadURL(imgURL)
 }
 
 func extractPathFromURL(urlOrPath string) string {

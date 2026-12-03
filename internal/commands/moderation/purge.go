@@ -226,41 +226,14 @@ func (c *PurgeCmd) Execute(ctx *bot.Context) error {
 		return ctx.SendError("Please specify a valid message amount (1-100).")
 	}
 
-	requestedAmount := amount
 	if amount > 100 {
 		amount = 100
 	}
 
-	count, err := ExecutePurge(ctx, amount, filter)
-	if err != nil {
-		return err
-	}
-
-	desc := fmt.Sprintf("Purged **%d** message(s).", count)
-	if filter.TargetUserID != "" {
-		desc = fmt.Sprintf("Purged **%d** message(s) from <@%s>.", count, filter.TargetUserID)
-	} else if filter.OnlyLinks {
-		desc = fmt.Sprintf("Purged **%d** link message(s).", count)
-	} else if filter.OnlyFiles {
-		desc = fmt.Sprintf("Purged **%d** file message(s).", count)
-	} else if filter.OnlyHumans {
-		desc = fmt.Sprintf("Purged **%d** human message(s).", count)
-	} else if filter.OnlyBots {
-		desc = fmt.Sprintf("Purged **%d** bot message(s).", count)
-	} else if filter.ContainsText != "" {
-		desc = fmt.Sprintf("Purged **%d** message(s) containing \"%s\".", count, filter.ContainsText)
-	}
-
-	embed := &discordgo.MessageEmbed{
-		Description: desc,
-	}
-	if requestedAmount > 100 {
-		embed.Footer = &discordgo.MessageEmbedFooter{
-			Text: "Purge limit is 100 messages.",
-		}
-	}
-
-	return ctx.SendSelfDeletingEmbedObject(embed)
+	// Purging is silent: the command only deletes the messages and posts no
+	// confirmation embed.
+	_, err := ExecutePurge(ctx, amount, filter)
+	return err
 }
 
 type BotclearCmd struct{}

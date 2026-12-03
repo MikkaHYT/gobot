@@ -354,6 +354,46 @@ func FormatPermissions(perms int64) string {
 	return strings.Join(FormatPermissionsList(perms), ", ")
 }
 
+var permissionNames = []struct {
+	bit  int64
+	name string
+}{
+	{discordgo.PermissionManageGuild, "Manage Server"},
+	{discordgo.PermissionManageRoles, "Manage Roles"},
+	{discordgo.PermissionManageChannels, "Manage Channels"},
+	{discordgo.PermissionManageMessages, "Manage Messages"},
+	{discordgo.PermissionManageNicknames, "Manage Nicknames"},
+	{discordgo.PermissionChangeNickname, "Change Nickname"},
+	{discordgo.PermissionManageGuildExpressions, "Manage Expressions"},
+	{discordgo.PermissionKickMembers, "Kick Members"},
+	{discordgo.PermissionBanMembers, "Ban Members"},
+	{discordgo.PermissionModerateMembers, "Timeout Members"},
+	{discordgo.PermissionMentionEveryone, "Mention Everyone"},
+	{discordgo.PermissionManageWebhooks, "Manage Webhooks"},
+	{discordgo.PermissionViewAuditLogs, "View Audit Logs"},
+	{discordgo.PermissionVoiceMoveMembers, "Move Members"},
+	{discordgo.PermissionVoiceMuteMembers, "Mute Members"},
+	{discordgo.PermissionVoiceDeafenMembers, "Deafen Members"},
+}
+
+// PermissionName returns the Discord display name for the given permission
+// bit(s), e.g. "Manage Messages", so errors can name the missing permission.
+func PermissionName(perm int64) string {
+	if perm&discordgo.PermissionAdministrator != 0 {
+		return "Administrator"
+	}
+	var names []string
+	for _, p := range permissionNames {
+		if perm&p.bit != 0 {
+			names = append(names, p.name)
+		}
+	}
+	if len(names) == 0 {
+		return "the required permission"
+	}
+	return strings.Join(names, ", ")
+}
+
 // CleanTrackTitle removes file extensions and duplicated parenthetical titles from track names.
 func CleanTrackTitle(title string) string {
 	clean := strings.TrimSpace(title)
@@ -434,4 +474,3 @@ func isTitlePrefix(full, prefix string) bool {
 	nextChar := full[len(prefix)]
 	return nextChar == ' ' || nextChar == '[' || nextChar == '(' || nextChar == '-' || nextChar == '_'
 }
-

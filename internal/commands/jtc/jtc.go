@@ -6,6 +6,7 @@ import (
 
 	"gobot/internal/bot"
 	"gobot/internal/commands"
+	"gobot/internal/commands/voice"
 	"gobot/internal/database"
 	"gobot/internal/helpers"
 	counter "gobot/internal/jtc"
@@ -17,6 +18,7 @@ const joinToCreateChannelName = "Join to Create"
 
 var Commands = []commands.Command{
 	&JTCCmd{},
+	&JTCInterfaceCmd{},
 }
 
 type JTCCmd struct{}
@@ -138,10 +140,81 @@ func (c *JTCCmd) sendConfiguredEmbed(ctx *bot.Context, triggerID, counterID stri
 	} else if counterErr != nil {
 		description += "\nThe live member counter could not be created: " + helpers.TruncateString(counterErr.Error(), 200)
 	}
+	description += fmt.Sprintf("\nSet a shared control panel channel with `%sjtcinterface #channel`.", ctx.Prefix)
 
 	_, err := ctx.ReplyEmbed(&discordgo.MessageEmbed{
 		Title:       "Join to Create Configured",
 		Description: description,
 	})
 	return err
+}
+
+// JTCInterfaceCmd posts the voice channel control panel in a normal text
+// channel so members manage their own temporary channels from one interface.
+type JTCInterfaceCmd struct{}
+
+func (c *JTCInterfaceCmd) Name() string { return "jtcinterface" }
+func (c *JTCInterfaceCmd) Aliases() []string {
+	return []string{"jtcpanel", "vcinterface"}
+}
+func (c *JTCInterfaceCmd) Category() string { return "Voice & VC" }
+func (c *JTCInterfaceCmd) Description() string {
+	return "Post the voice channel control panel in a text channel for everyone to use."
+}
+func (c *JTCInterfaceCmd) Usage() string   { return "#channel|disable" }
+func (c *JTCInterfaceCmd) Example() string { return "#interface" }
+
+func (c *JTCInterfaceCmd) Permissions() int64 { return discordgo.PermissionManageChannels }
+
+func (c *JTCInterfaceCmd) Execute(ctx *bot.Context) error {
+	if !ctx.RequireGuild() {
+		return nil
+	}
+	if len(ctx.Args) == 0 {
+		return c.showStatus(ctx)
+	}
+
+	query := strings.TrimSpace(strings.Join(ctx.Args, " "))
+	switch strings.ToLower(query) {
+	case "disable", "off", "clear", "reset", "none":
+		return c.disable(ctx)
+	}
+
+	channel, err := ctx.ResolveChannel(query)
+	if err != nil {
+		return fmt.Errorf("could not find that channel: %w", err)
+	}
+	if channel.Type != discordgo.ChannelTypeGuildText && channel.Type != discordgo.ChannelTypeGuildNews {
+		return fmt.Errorf("please provide a text channel ID or mention")
+	}
+
+	previousID, _ := ctx.DB.GetGuildSettingString(ctx.Message.GuildID, database.SettingJTCInterfaceChannelID)
+
+	if err := ctx.DB.UpdateGuildSetting(ctx.Message.GuildID, database.SettingJTCInterfaceChannelID, channel.ID); err != nil {
+		return fmt.Errorf("failed to save the control panel channel: %w", err)
+	}
+	if err := voice.PostVoiceControlPanel(ctx.Session, ctx.Message.GuildID, channel.ID); err != nil {
+		return fmt.Errorf("failed to post the control panel: %w", err)
+	}
+	if previousID != "" && previousID != channel.ID {
+		voice.RemoveVoiceControlPanel(ctx.Session, previousID)
+	}
+
+	return ctx.SendSuccess("Voice control panel posted in <#%s>. Members can use it to manage their own temporary voice channels.", channel.ID)
+}
+
+func (c *JTCInterfaceCmd) disable(ctx *bot.Context) error {
+	if err := ctx.DB.UpdateGuildSetting(ctx.Message.GuildID, database.SettingJTCInterfaceChannelID, ""); err != nil {
+		return fmt.Errorf("failed to clear the control panel channel: %w", err)
+	}
+	return ctx.SendSuccess("Voice control panel disabled. Existing panels stay where they were posted.")
+}
+
+func (c *JTCInterfaceCmd) showStatus(ctx *bot.Context) error {
+	currentID, _ := ctx.DB.GetGuildSettingString(ctx.Message.GuildID, database.SettingJTCInterfaceChannelID)
+	usage := fmt.Sprintf("`%sjtcinterface #channel` posts the panel in a text channel.\n`%sjtcinterface disable` turns it off.", ctx.Prefix, ctx.Prefix)
+	if currentID == "" {
+		return ctx.SendError("No control panel channel is set.\n\n" + usage)
+	}
+	return ctx.SendSuccess("The voice control panel is currently in <#%s>.\n\n%s", currentID, usage)
 }

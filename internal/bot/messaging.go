@@ -16,13 +16,9 @@ import (
 	"github.com/bwmarrin/discordgo"
 )
 
-// prepareEmbed sends every embed with no colour. The bot deliberately has no
-// themed embed colour, so any colour set on an embed (including server-configured
-// ones) is cleared here before it is sent.
+// prepareEmbed is the single place embeds pass through before they are sent.
+// Embed colours are kept so status embeds keep their red/green/yellow side bar.
 func (c *Context) prepareEmbed(embed *discordgo.MessageEmbed) *discordgo.MessageEmbed {
-	if embed != nil {
-		embed.Color = 0
-	}
 	return embed
 }
 
@@ -64,17 +60,67 @@ func (c *Context) ReactSuccess() error {
 	return nil
 }
 
+// Status emoji that lead every piece of command feedback.
+const EmojiWarning = "⚠️"
+
+// EmojiSuccess is the green tick shown on successful command feedback.
+func EmojiSuccess() string {
+	return "✅"
+}
+
+// EmojiError is the red cross shown on failed command feedback.
+func EmojiError() string {
+	return "❌"
+}
+
+// withStatusEmoji puts a status emoji in front of a message without repeating
+// one the message already starts with.
+func withStatusEmoji(emoji, message string) string {
+	if message == "" || strings.HasPrefix(message, emoji) {
+		return message
+	}
+	return emoji + " " + message
+}
+
+// isWarningMessage reports whether a cleaned error is guidance the member can
+// act on (missing permission, usage hint, rate limit) instead of a hard failure.
+func isWarningMessage(message string) bool {
+	low := strings.ToLower(strings.TrimSpace(message))
+	prefixes := []string{
+		"you do not have permission",
+		"you don't have permission",
+		"you are restricted",
+		"please ",
+		"usage:",
+	}
+	for _, prefix := range prefixes {
+		if strings.HasPrefix(low, prefix) {
+			return true
+		}
+	}
+	return strings.Contains(low, "too quickly") || strings.Contains(low, "before using this command again")
+}
+
 func (c *Context) SendSuccess(format string, a ...any) error {
 	_ = c.ReactSuccess()
 	_, err := c.ReplyEmbed(&discordgo.MessageEmbed{
-		Description: fmt.Sprintf(format, a...),
+		Color:       helpers.ColorSuccess,
+		Description: withStatusEmoji(EmojiSuccess(), fmt.Sprintf(format, a...)),
 	})
 	return err
 }
 
 func (c *Context) SendError(desc string) error {
+	message := CleanErrorMessage(desc)
+	color := helpers.ColorError
+	emoji := EmojiError()
+	if isWarningMessage(message) {
+		color = helpers.ColorWarn
+		emoji = EmojiWarning
+	}
 	_, err := c.ReplyEmbed(&discordgo.MessageEmbed{
-		Description: CleanErrorMessage(desc),
+		Color:       color,
+		Description: withStatusEmoji(emoji, message),
 	})
 	return err
 }
@@ -160,7 +206,8 @@ func (c *Context) FormatExample(cmd CommandInfo) string {
 
 func (c *Context) SendUsage(cmd CommandInfo) (*discordgo.Message, error) {
 	return c.ReplyEmbed(&discordgo.MessageEmbed{
-		Description: fmt.Sprintf("**Usage:** %s\n**Example:** %s", c.FormatUsage(cmd), c.FormatExample(cmd)),
+		Color:       helpers.ColorWarn,
+		Description: withStatusEmoji(EmojiWarning, fmt.Sprintf("**Usage:** %s\n**Example:** %s", c.FormatUsage(cmd), c.FormatExample(cmd))),
 	})
 }
 
@@ -309,7 +356,8 @@ func (c *Context) PromptConfirmation(promptText string) (bool, error) {
 	fullPrompt := fmt.Sprintf("%s\n\nThis request will expire <t:%d:R>.", promptText, expireTime)
 
 	embed := &discordgo.MessageEmbed{
-		Description: fullPrompt,
+		Color:       helpers.ColorWarn,
+		Description: withStatusEmoji(EmojiWarning, fullPrompt),
 	}
 
 	authorID := ""

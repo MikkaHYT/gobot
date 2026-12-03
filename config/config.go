@@ -50,6 +50,7 @@ type Config struct {
 	PrimaryGuildID         string
 	StorageToAPIKey        string
 	DefaultRadioCoverURL   string
+	CustomStatus           string
 }
 
 func DefaultConfig() *Config {
@@ -79,6 +80,7 @@ func DefaultConfig() *Config {
 		YTDLPCookiesPath:       filepath.Join(dataDir, "cookies.txt"),
 		OCRSpaceAPIKey:         "helloworld",
 		DefaultRadioCoverURL:   helpers.DefaultRadioCoverURL,
+		CustomStatus:           "🔗 discord.gg/jw3",
 	}
 }
 
@@ -208,6 +210,10 @@ func LoadConfigWithEnv(getenv func(string) string) (*Config, error) {
 		cfg.DefaultRadioCoverURL = v
 	}
 	helpers.DefaultRadioCoverURL = cfg.DefaultRadioCoverURL
+
+	if v := get("STATUS"); v != "" {
+		cfg.CustomStatus = v
+	}
 
 	if v := strings.ToLower(get("DEFAULT_RANK_CARD_THEME")); v != "" {
 		cfg.DefaultRankCardTheme = v
