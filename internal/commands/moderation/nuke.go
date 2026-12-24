@@ -121,8 +121,7 @@ func executeNuke(ctx *bot.Context, isSoft bool) error {
 
 		softEmbed := &discordgo.MessageEmbed{
 			Title:       "First",
-			Description: fmt.Sprintf("Channel has been soft-nuked by **<@%s>**.", ctx.Message.Author.ID),
-			Color:       helpers.ColorDefault,
+			Description: helpers.EmojiSuccess + fmt.Sprintf(" Channel has been soft-nuked by **<@%s>**.", ctx.Message.Author.ID),
 		}
 		_, err = ctx.Session.ChannelMessageSendEmbed(newChannel.ID, softEmbed)
 		return err
@@ -135,8 +134,7 @@ func executeNuke(ctx *bot.Context, isSoft bool) error {
 
 	nukeEmbed := &discordgo.MessageEmbed{
 		Title:       "First",
-		Description: fmt.Sprintf("Channel has been nuked by **<@%s>**.", ctx.Message.Author.ID),
-		Color:       helpers.ColorDefault,
+		Description: helpers.EmojiSuccess + fmt.Sprintf(" Channel has been nuked by **<@%s>**.", ctx.Message.Author.ID),
 	}
 	_, err = ctx.Session.ChannelMessageSendEmbed(newChannel.ID, nukeEmbed)
 	return err

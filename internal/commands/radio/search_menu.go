@@ -24,7 +24,7 @@ func respondEnqueueError(s *discordgo.Session, i *discordgo.InteractionCreate, m
 	_ = s.InteractionRespond(i.Interaction, &discordgo.InteractionResponse{
 		Type: discordgo.InteractionResponseChannelMessageWithSource,
 		Data: &discordgo.InteractionResponseData{
-			Embeds: []*discordgo.MessageEmbed{{Description: message, Color: helpers.ColorDarkRed}},
+			Embeds: []*discordgo.MessageEmbed{{Description: helpers.EmojiError + " " + message}},
 			Flags:  discordgo.MessageFlagsEphemeral,
 		},
 	})
@@ -55,7 +55,6 @@ func showInteractiveTrackSelector(ctx *bot.Context, title, placeholder string, t
 	embed := &discordgo.MessageEmbed{
 		Title:       title,
 		Description: fmt.Sprintf("Found **%d** matches. Please select which track to queue below:", len(items)),
-		Color:       helpers.ColorDefault,
 	}
 	if thumbnail != "" {
 		embed.Thumbnail = &discordgo.MessageEmbedThumbnail{URL: thumbnail}
@@ -169,8 +168,7 @@ func handleSelectedTrackExecution(ctx *bot.Context, s *discordgo.Session, i *dis
 			Data: &discordgo.InteractionResponseData{
 				Embeds: []*discordgo.MessageEmbed{
 					{
-						Description: errDur.Error(),
-						Color:       helpers.ColorDarkRed,
+						Description: helpers.EmojiError + " " + errDur.Error(),
 					},
 				},
 				Flags: discordgo.MessageFlagsEphemeral,
@@ -189,8 +187,7 @@ func handleSelectedTrackExecution(ctx *bot.Context, s *discordgo.Session, i *dis
 			Type: discordgo.InteractionResponseUpdateMessage,
 			Data: &discordgo.InteractionResponseData{
 				Embeds: []*discordgo.MessageEmbed{{
-					Description: "Duplicate track detected. Use the **Queue anyway** confirmation sent below to continue.",
-					Color:       helpers.ColorPending,
+					Description: helpers.EmojiWarning + " Duplicate track detected. Use the **Queue anyway** confirmation sent below to continue.",
 				}},
 				Components: []discordgo.MessageComponent{},
 			},
@@ -203,8 +200,7 @@ func handleSelectedTrackExecution(ctx *bot.Context, s *discordgo.Session, i *dis
 		Data: &discordgo.InteractionResponseData{
 			Embeds: []*discordgo.MessageEmbed{
 				{
-					Description: fmt.Sprintf("Queued **[%s](%s)** (by **%s**).", selectedTrack.Title, selectedTrack.WebpageURL, ctx.Message.Author.Username),
-					Color:       helpers.ColorDefault,
+					Description: helpers.EmojiSuccess + fmt.Sprintf(" Queued **[%s](%s)** (by **%s**).", selectedTrack.Title, selectedTrack.WebpageURL, ctx.Message.Author.Username),
 				},
 			},
 			Components: []discordgo.MessageComponent{},

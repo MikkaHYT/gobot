@@ -87,7 +87,6 @@ type Module struct {
 	cacheDiagMu               sync.Mutex
 	cacheDiagLastWarn         time.Time
 	warn                      func(error)
-	voiceEvents               chan VoiceStateEvent
 	stopping                  bool
 }
 
@@ -180,8 +179,6 @@ func New(options Options) (*Module, error) {
 			}
 		})
 	}
-	m.voiceEvents = make(chan VoiceStateEvent, 256)
-	m.startWorker(m.runVoiceStateLoop)
 	if m.idleSweepInterval > 0 {
 		m.startIdleSessionSweeper()
 	}
@@ -261,44 +258,6 @@ func (m *Module) startWorker(worker func()) bool {
 
 func logRecoveredPanic(component string, recovered any) {
 	slog.Error("radio worker panic recovered", "component", component, "panic", recovered, "stack", string(debug.Stack()))
-}
-
-// EnqueueVoiceState hands a Discord voice-state update to a dedicated worker.
-// Gateway event handlers must never block: a slow voice teardown or reconnect
-// would otherwise stall the shared gateway loop, which in turn starves the voice
-// server/state updates that the reconnect itself is waiting for.
-func (m *Module) EnqueueVoiceState(event VoiceStateEvent) {
-	if m == nil {
-		return
-	}
-	if m.workerCtx.Err() != nil {
-		return
-	}
-	if m.voiceEvents == nil {
-		m.HandleVoiceState(m.ctx, event)
-		return
-	}
-	select {
-	case m.voiceEvents <- event:
-	default:
-		helpers.Spawn(func() {
-			select {
-			case m.voiceEvents <- event:
-			case <-m.workerCtx.Done():
-			}
-		})
-	}
-}
-
-func (m *Module) runVoiceStateLoop() {
-	for {
-		select {
-		case <-m.workerCtx.Done():
-			return
-		case event := <-m.voiceEvents:
-			m.HandleVoiceState(m.workerCtx, event)
-		}
-	}
 }
 
 func (m *Module) LifecycleContext() context.Context {

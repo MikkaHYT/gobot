@@ -1,13 +1,10 @@
 package radio
 
 import (
-	"context"
 	"fmt"
 	"strconv"
 	"strings"
-	"time"
 
-	juicewrldCmd "gobot/internal/commands/juicewrld"
 	"gobot/internal/helpers"
 	"gobot/internal/logger"
 	coordinator "gobot/internal/radio"
@@ -76,7 +73,7 @@ func OnVoiceStateUpdateHandler(m *coordinator.Module) func(*discordgo.Session, *
 			humanCountSet = true
 		}
 
-		m.EnqueueVoiceState(coordinator.VoiceStateEvent{
+		m.HandleVoiceState(m.LifecycleContext(), coordinator.VoiceStateEvent{
 			GuildID:       v.GuildID,
 			ChannelID:     v.ChannelID,
 			UserID:        v.UserID,
@@ -232,37 +229,6 @@ func OnRadioInteraction(m *coordinator.Module, s *discordgo.Session, i *discordg
 	}
 }
 
-// archiveCardWait keeps the archive lookup inside Discord's interaction reply
-// window; when it misses, the download card answers with the source link.
-const archiveCardWait = 2 * time.Second
-
-// lookupArchiveCard builds the leak command's card for the playing track so the
-// download button can offer tagged and original files instead of a bare link.
-func lookupArchiveCard(m *coordinator.Module, title string) []map[string]interface{} {
-	if m == nil || strings.TrimSpace(title) == "" {
-		return nil
-	}
-
-	cards := make(chan []map[string]interface{}, 1)
-	helpers.Spawn(func() {
-		ctx, cancel := context.WithTimeout(m.LifecycleContext(), 5*time.Second)
-		defer cancel()
-		card, ok := juicewrldCmd.BuildLeakCard(ctx, title)
-		if !ok {
-			cards <- nil
-			return
-		}
-		cards <- card
-	})
-
-	select {
-	case card := <-cards:
-		return card
-	case <-time.After(archiveCardWait):
-		return nil
-	}
-}
-
 func handleRadioDownload(m *coordinator.Module, s *discordgo.Session, i *discordgo.InteractionCreate) {
 	if m == nil {
 		helpers.RespondEphemeral(s, i, "Radio module is unavailable.")
@@ -274,21 +240,9 @@ func handleRadioDownload(m *coordinator.Module, s *discordgo.Session, i *discord
 		return
 	}
 
+	dlURL := ""
 	btnLabel := "Download Audio"
 	isStream := snap.Current.Category == "stream" || strings.Contains(strings.ToLower(snap.Current.URL), "googlevideo.com")
-
-	// Archive tracks have a full card in the Juice WRLD archive, so answer with
-	// the same card the leak command shows instead of a bare source link.
-	if !isStream {
-		if card := lookupArchiveCard(m, snap.Current.Title); card != nil {
-			if err := respondEphemeralCV2(s, i, card); err == nil {
-				return
-			}
-			logger.Warnf("[RADIO DOWNLOAD] Failed to send archive card, falling back to source link")
-		}
-	}
-
-	dlURL := ""
 
 	if isStream {
 		if snap.Current.WebpageURL != "" && len(snap.Current.WebpageURL) <= 512 && helpers.IsValidHTTPURL(snap.Current.WebpageURL) {

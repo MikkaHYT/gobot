@@ -518,7 +518,6 @@ func buildHomeEmbed(prefix string, categories []string, categoryMap map[string][
 		Title:       fmt.Sprintf("Help Menu (%s Commands)", helpers.FormatNumber(totalCmds)),
 		Description: sb.String(),
 		Fields:      fields,
-		Color:       helpers.ColorDefault,
 	}
 }
 
@@ -586,7 +585,6 @@ func buildCategoryEmbeds(prefix, categoryName string, cmds []commands.Command) [
 		embeds = append(embeds, &discordgo.MessageEmbed{
 			Title:       title,
 			Description: pageText,
-			Color:       helpers.ColorDefault,
 			Footer: &discordgo.MessageEmbedFooter{
 				Text: footerText,
 			},

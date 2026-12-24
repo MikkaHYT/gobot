@@ -190,14 +190,8 @@ func (c *DetailedUserinfoCmd) Execute(ctx *bot.Context) error {
 		},
 	}
 
-	if target.AccentColor != 0 {
-		embed.Color = target.AccentColor
-	} else if rawProfile != nil && rawProfile.AccentColor != 0 {
-		embed.Color = rawProfile.AccentColor
-	}
-
 	embed.Fields = append(embed.Fields, buildUserIdentityField(target, rawProfile))
-	embed.Fields = append(embed.Fields, buildUserBadgesField(target, member, rawProfile, embed.Color))
+	embed.Fields = append(embed.Fields, buildUserBadgesField(target, member, rawProfile, 0))
 
 	if rawProfile != nil && rawProfile.Bio != "" {
 		embed.Fields = append(embed.Fields, &discordgo.MessageEmbedField{

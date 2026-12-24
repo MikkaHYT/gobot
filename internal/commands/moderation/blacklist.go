@@ -184,7 +184,7 @@ func (c *BlacklistCmd) handleUser(ctx *bot.Context, isGlobal bool, args []string
 			}
 			_ = ctx.ReactSuccess()
 			_, err := ctx.ReplyEmbed(&discordgo.MessageEmbed{
-				Description: fmt.Sprintf("Globally blacklisted %s across all servers.\n**Reason:** %s", displayName, reason),
+				Description: helpers.EmojiSuccess + fmt.Sprintf(" Globally blacklisted %s across all servers.\n**Reason:** %s", displayName, reason),
 			})
 			return err
 		}
@@ -197,7 +197,7 @@ func (c *BlacklistCmd) handleUser(ctx *bot.Context, isGlobal bool, args []string
 		}
 		_ = ctx.ReactSuccess()
 		_, err = ctx.ReplyEmbed(&discordgo.MessageEmbed{
-			Description: fmt.Sprintf("Removed %s from the global blacklist.", displayName),
+			Description: helpers.EmojiSuccess + fmt.Sprintf(" Removed %s from the global blacklist.", displayName),
 		})
 		return err
 	}
@@ -244,7 +244,7 @@ func (c *BlacklistCmd) handleServer(ctx *bot.Context, args []string) error {
 
 		_ = ctx.ReactSuccess()
 		_, err = ctx.ReplyEmbed(&discordgo.MessageEmbed{
-			Description: fmt.Sprintf("Globally blacklisted server %s.\n**Reason:** %s", displayName, reason),
+			Description: helpers.EmojiSuccess + fmt.Sprintf(" Globally blacklisted server %s.\n**Reason:** %s", displayName, reason),
 		})
 
 		_ = ctx.Session.GuildLeave(guildID)
@@ -260,7 +260,7 @@ func (c *BlacklistCmd) handleServer(ctx *bot.Context, args []string) error {
 
 	_ = ctx.ReactSuccess()
 	_, err = ctx.ReplyEmbed(&discordgo.MessageEmbed{
-		Description: fmt.Sprintf("Removed server %s from the blacklist.", displayName),
+		Description: helpers.EmojiSuccess + fmt.Sprintf(" Removed server %s from the blacklist.", displayName),
 	})
 	return err
 }
@@ -333,7 +333,7 @@ func (c *BlacklistCmd) updateGuildBlacklist(ctx *bot.Context, kind policy.GuildR
 		})
 		_ = ctx.ReactSuccess()
 		_, err := ctx.ReplyEmbed(&discordgo.MessageEmbed{
-			Description: fmt.Sprintf("Blacklisted %s from using commands in this server.", displayName),
+			Description: helpers.EmojiSuccess + fmt.Sprintf(" Blacklisted %s from using commands in this server.", displayName),
 		})
 		return err
 	}
@@ -354,7 +354,7 @@ func (c *BlacklistCmd) updateGuildBlacklist(ctx *bot.Context, kind policy.GuildR
 	})
 	_ = ctx.ReactSuccess()
 	_, err := ctx.ReplyEmbed(&discordgo.MessageEmbed{
-		Description: fmt.Sprintf("Removed %s from the server blacklist.", displayName),
+		Description: helpers.EmojiSuccess + fmt.Sprintf(" Removed %s from the server blacklist.", displayName),
 	})
 	return err
 }
@@ -607,7 +607,7 @@ func (c *BlacklistCmd) handleClear(ctx *bot.Context) error {
 
 	_ = ctx.ReactSuccess()
 	_, err := ctx.ReplyEmbed(&discordgo.MessageEmbed{
-		Description: "Cleared all blacklisted users, roles, and channels for this server.",
+		Description: helpers.EmojiSuccess + " Cleared all blacklisted users, roles, and channels for this server.",
 	})
 	return err
 }

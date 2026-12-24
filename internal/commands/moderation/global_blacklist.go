@@ -92,7 +92,7 @@ func (c *GlobalBlacklistCmd) Execute(ctx *bot.Context) error {
 
 		_ = ctx.ReactSuccess()
 		_, err := ctx.ReplyEmbed(&discordgo.MessageEmbed{
-			Description: fmt.Sprintf("Globally blacklisted %s %s.\n**Reason:** %s", targetType, displayName, reason),
+			Description: helpers.EmojiSuccess + fmt.Sprintf(" Globally blacklisted %s %s.\n**Reason:** %s", targetType, displayName, reason),
 		})
 
 		if targetType == "server" {
@@ -113,7 +113,7 @@ func (c *GlobalBlacklistCmd) Execute(ctx *bot.Context) error {
 	}
 	_ = ctx.ReactSuccess()
 	_, err = ctx.ReplyEmbed(&discordgo.MessageEmbed{
-		Description: fmt.Sprintf("Removed %s %s from the global blacklist.", targetType, displayName),
+		Description: helpers.EmojiSuccess + fmt.Sprintf(" Removed %s %s from the global blacklist.", targetType, displayName),
 	})
 	return err
 }

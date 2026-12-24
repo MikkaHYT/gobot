@@ -224,8 +224,7 @@ func BuildRadioEmbedFromSnapshot(snap coordinator.Snapshot) *discordgo.MessageEm
 		}
 		return &discordgo.MessageEmbed{
 			Title:       "Voice connection lost",
-			Description: description,
-			Color:       helpers.ColorPending,
+			Description: helpers.EmojiWarning + " " + description,
 		}
 	}
 	if snap.Current == nil {
@@ -251,7 +250,6 @@ func BuildRadioEmbedFromSnapshot(snap coordinator.Snapshot) *discordgo.MessageEm
 		return &discordgo.MessageEmbed{
 			Title:       title,
 			Description: desc,
-			Color:       helpers.ColorDefault,
 		}
 	}
 
@@ -317,7 +315,6 @@ func BuildRadioEmbedFromSnapshot(snap coordinator.Snapshot) *discordgo.MessageEm
 
 	embed := &discordgo.MessageEmbed{
 		Title:  title,
-		Color:  helpers.ColorDefault,
 		Fields: fields,
 	}
 

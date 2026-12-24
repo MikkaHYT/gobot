@@ -112,9 +112,7 @@ func FormatAnnouncementEmbed(embed *discordgo.MessageEmbed, m *discordgo.Member,
 	}
 
 	clone := *embed
-	if clone.Color == 0 {
-		clone.Color = ColorDefault
-	}
+	clone.Color = 0
 	clone.Title = FormatAnnouncementVariables(clone.Title, m, guild)
 	clone.Description = FormatAnnouncementVariables(clone.Description, m, guild)
 	clone.URL = FormatAnnouncementVariables(clone.URL, m, guild)

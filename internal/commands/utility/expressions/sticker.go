@@ -55,7 +55,7 @@ func (c *StickerCmd) handleAdd(ctx *bot.Context) error {
 
 	_ = ctx.ReactSuccess()
 	_, err = ctx.ReplyEmbed(&discordgo.MessageEmbed{
-		Description: fmt.Sprintf("Created new sticker **%s** (`%s`)", sticker.Name, sticker.ID),
+		Description: helpers.EmojiSuccess + fmt.Sprintf(" Created new sticker **%s** (`%s`)", sticker.Name, sticker.ID),
 	})
 	return err
 }
@@ -83,7 +83,7 @@ func (c *StickerCmd) handleRemove(ctx *bot.Context) error {
 
 	_ = ctx.ReactSuccess()
 	_, err = ctx.ReplyEmbed(&discordgo.MessageEmbed{
-		Description: fmt.Sprintf("Deleted sticker **%s**.", sticker.Name),
+		Description: helpers.EmojiSuccess + fmt.Sprintf(" Deleted sticker **%s**.", sticker.Name),
 	})
 	return err
 }
@@ -109,7 +109,7 @@ func (c *StickerCmd) handleRename(ctx *bot.Context) error {
 
 	_ = ctx.ReactSuccess()
 	_, err = ctx.ReplyEmbed(&discordgo.MessageEmbed{
-		Description: fmt.Sprintf("Renamed sticker **%s** > **%s**.", sticker.Name, updated.Name),
+		Description: helpers.EmojiSuccess + fmt.Sprintf(" Renamed sticker **%s** > **%s**.", sticker.Name, updated.Name),
 	})
 	return err
 }
@@ -154,7 +154,7 @@ func (c *StickerCmd) handleSteal(ctx *bot.Context) error {
 
 	_ = ctx.ReactSuccess()
 	_, err = ctx.ReplyEmbed(&discordgo.MessageEmbed{
-		Description: fmt.Sprintf("Successfully stole sticker! Added as **%s** (`%s`).", newSticker.Name, newSticker.ID),
+		Description: helpers.EmojiSuccess + fmt.Sprintf(" Successfully stole sticker! Added as **%s** (`%s`).", newSticker.Name, newSticker.ID),
 	})
 	return err
 }
@@ -199,7 +199,7 @@ func (c *StickerCmd) handleList(ctx *bot.Context) error {
 
 	if len(stickers) == 0 {
 		_, err := ctx.ReplyEmbed(&discordgo.MessageEmbed{
-			Description: "This server has no custom stickers.",
+			Description: helpers.EmojiError + " This server has no custom stickers.",
 		})
 		return err
 	}

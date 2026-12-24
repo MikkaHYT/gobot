@@ -1,19 +1,44 @@
 package helpers
 
-// Shared embed palette. Command feedback uses these so every success, error and
-// warning embed has the same side bar colour.
-const (
-	ColorSuccess = 0x0FF000 // approve green
-	ColorError   = 0xFF0000 // deny red
-	ColorWarn    = 0xFFF000 // warn yellow
-	ColorPending = 0xFFF000 // warn yellow
-	ColorDarkRed = 0xFF0000 // deny red
-	ColorInfo    = 0xFFF000 // warn yellow
+import "github.com/bwmarrin/discordgo"
 
-	// Decorative colours outside the status palette stay unset.
-	ColorPurple    = 0
-	ColorBlurple   = 0
-	ColorStarboard = 0
+var ColorDefault = 0x2B2D31
+
+const (
+	ColorSuccess = 0x57F287
+	ColorError   = 0xED4245
+	ColorDarkRed = 0x56120B
+	ColorWarn    = 0xFEE75C
+	ColorPending = 0xFAA61A
+	ColorInfo    = 0x3498DB
+	ColorPurple  = 0x9B59B6
+	ColorBlurple = 0x5865F2
+	ColorStarboard = 0xFFAC33
 )
 
-var ColorDefault = 0
+const (
+	EmojiSuccess = "✅"
+	EmojiError   = "❌"
+	EmojiWarning = "⚠️"
+)
+
+// ClearEmbedColor removes the colored side bar from an embed.
+func ClearEmbedColor(embed *discordgo.MessageEmbed) {
+	if embed != nil {
+		embed.Color = 0
+	}
+}
+
+// EmojiForColor picks the status emoji that matches an old embed color.
+func EmojiForColor(color int) string {
+	switch color {
+	case ColorSuccess:
+		return EmojiSuccess
+	case ColorError, ColorDarkRed:
+		return EmojiError
+	case ColorWarn, ColorPending:
+		return EmojiWarning
+	default:
+		return ""
+	}
+}

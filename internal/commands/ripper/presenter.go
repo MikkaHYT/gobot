@@ -103,7 +103,6 @@ func (p *DiscordPresenter) flushProgress() {
 	case ripper.StageQueued:
 		embed = &discordgo.MessageEmbed{
 			Description: fmt.Sprintf("Position **#%d** in queue...", prog.QueuePosition),
-			Color:       helpers.ColorPending,
 		}
 	case ripper.StageDownloading:
 		desc := "Downloading media..."
@@ -115,22 +114,18 @@ func (p *DiscordPresenter) flushProgress() {
 		}
 		embed = &discordgo.MessageEmbed{
 			Description: desc,
-			Color:       helpers.ColorInfo,
 		}
 	case ripper.StageTransforming:
 		embed = &discordgo.MessageEmbed{
 			Description: "Processing audio...",
-			Color:       helpers.ColorInfo,
 		}
 	case ripper.StageValidating:
 		embed = &discordgo.MessageEmbed{
 			Description: "Validating media...",
-			Color:       helpers.ColorInfo,
 		}
 	case ripper.StageUploading:
 		embed = &discordgo.MessageEmbed{
 			Description: "Uploading media...",
-			Color:       helpers.ColorPurple,
 		}
 	default:
 		return
@@ -174,8 +169,7 @@ func (p *DiscordPresenter) handleError(ctx context.Context, err error) {
 	}
 
 	embed := &discordgo.MessageEmbed{
-		Description: bot.EmojiError() + " " + desc,
-		Color:       helpers.ColorError,
+		Description: helpers.EmojiError + " " + desc,
 	}
 
 	editCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), helpers.DurationFeedbackShort)
@@ -244,8 +238,7 @@ func (p *DiscordPresenter) handleSuccess(ctx context.Context, outcome ripper.Tas
 		Author: &discordgo.MessageEmbedAuthor{
 			Name: uploaderName,
 		},
-		Description: formatDescriptionWithHashtags(outcome.Meta.Title, outcome.Meta.Description, outcome.Meta.Tags, webURL),
-		Color:       helpers.ColorDefault,
+		Description: helpers.EmojiSuccess + " " + formatDescriptionWithHashtags(outcome.Meta.Title, outcome.Meta.Description, outcome.Meta.Tags, webURL),
 	}
 
 	firstBatch := filesToSend
@@ -317,7 +310,6 @@ func (p *DiscordPresenter) handleExternalUpload(ctx context.Context, outcome rip
 	updateCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), helpers.DurationFeedbackShort)
 	_, _ = p.ctx.Session.ChannelMessageEditEmbed(p.statusMsg.ChannelID, p.statusMsg.ID, &discordgo.MessageEmbed{
 		Description: "File exceeds Discord upload limit. Uploading to external host...",
-		Color:       helpers.ColorPurple,
 	}, discordgo.WithContext(updateCtx))
 	cancel()
 
@@ -424,8 +416,7 @@ func (p *DiscordPresenter) handleExternalUpload(ctx context.Context, outcome rip
 		Author: &discordgo.MessageEmbedAuthor{
 			Name: uploaderName,
 		},
-		Description: desc,
-		Color:       helpers.ColorDefault,
+		Description: helpers.EmojiSuccess + " " + desc,
 	}
 	if outcome.Meta.Thumbnail != "" {
 		embedCard.Thumbnail = &discordgo.MessageEmbedThumbnail{

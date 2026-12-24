@@ -251,7 +251,6 @@ func buildHealthEmbed(m healthMetrics, wsLatencyMs, rttMs int64) *discordgo.Mess
 
 	return &discordgo.MessageEmbed{
 		Title: "Status",
-		Color: helpers.ColorDefault,
 		Footer: &discordgo.MessageEmbedFooter{
 			Text: fmt.Sprintf(
 				"OS: %s/%s · Go%s · DiscordGo %s",

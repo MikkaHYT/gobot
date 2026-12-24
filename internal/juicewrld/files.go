@@ -15,17 +15,18 @@ import (
 )
 
 var (
-	specialPunctRegex           = regexp.MustCompile(`(?i)</3|<3|\(.*?\)|\[.*?\]`)
-	versionRegex                = regexp.MustCompile(`(?i)\s*\(v\d+\)`)
-	fileNameRegex               = regexp.MustCompile(`(?i)File Name(?:\s*\(\d+\))?\s*:\s*`)
-	sessionTitleRegex           = regexp.MustCompile(`(?i)Session Title(?:\s*\(\d+\))?\s*:\s*`)
-	parenRegex                  = regexp.MustCompile(`\s*\([^)]*\)`)
-	eraSuffixRegex              = regexp.MustCompile(`(?i)\s+era$`)
-	trackPrefixRegex            = regexp.MustCompile(`^(?:\d{1,3}[\.\-_\s]+)`)
-	artistPrefixRegex           = regexp.MustCompile(`^(?i)(?:juice\s*wrld\s*[-_–]\s*|juice\s*[-_–]\s*)`)
-	bracketBlockRegex           = regexp.MustCompile(`\s*[\(\[\{][^\)\]\}]*[\)\]\}]`)
-	versionSuffixRegex          = regexp.MustCompile(`(?i)\s*(?:v\d+(?:\.\d+)?|take\s*\d+|rough(?:\s*v\d+)?|demo|session\s*edit|studio\s*session|protools|logic|ableton|stems).*$`)
-	channelSuffixRegex          = regexp.MustCompile(`(?i)[\._][lr]$`)
+	specialPunctRegex  = regexp.MustCompile(`(?i)</3|<3|\(.*?\)|\[.*?\]`)
+	versionRegex       = regexp.MustCompile(`(?i)\s*\(v\d+\)`)
+	fileNameRegex      = regexp.MustCompile(`(?i)File Name(?:\s*\(\d+\))?\s*:\s*`)
+	sessionTitleRegex  = regexp.MustCompile(`(?i)Session Title(?:\s*\(\d+\))?\s*:\s*`)
+	parenRegex         = regexp.MustCompile(`\s*\([^)]*\)`)
+	eraSuffixRegex     = regexp.MustCompile(`(?i)\s+era$`)
+	trackPrefixRegex   = regexp.MustCompile(`^(?:\d{1,3}[\.\-_\s]+)`)
+	datePrefixRegex    = regexp.MustCompile(`^\d{1,4}[\.\-/]\d{1,2}(?:[\.\-/]\d{1,4})?[\s\-_]+`)
+	artistPrefixRegex  = regexp.MustCompile(`^(?i)(?:juice\s*wrld\s*[-_–]\s*|juice\s*[-_–]\s*)`)
+	bracketBlockRegex  = regexp.MustCompile(`\s*[\(\[\{][^\)\]\}]*[\)\]\}]`)
+	versionSuffixRegex = regexp.MustCompile(`(?i)\s*(?:v\d+(?:\.\d+)?|take\s*\d+|rough(?:\s*v\d+)?|demo|session\s*edit|studio\s*session|protools|logic|ableton|stems).*$`)
+	channelSuffixRegex = regexp.MustCompile(`(?i)[\._][lr]$`)
 	instrumentalPrefixRegex     = regexp.MustCompile(`(?i)^(?:Instrumental(?:\s*\(\d+\))?|Loop(?:\s*\(\d+\))?|MIDI(?:\s*\(\d+\))?|File\s*Name(?:\s*\(\d+\))?)\s*:\s*`)
 	skipInstrumentalPrefixRegex = regexp.MustCompile(`(?i)^(?:Beat\s*Pack|Loop\s*Kit|Sample|Session\s*Title|Folder\s*Title)\s*:`)
 	genericInstrumentalRegex    = regexp.MustCompile(`(?i)^(?:instrumental|inst|beat|main|master|rough|tv\s*mix|remix|audio|track\s*\d+)(?:\s*(?:v\d+|demo|\(\d+\)))?$`)
@@ -54,7 +55,7 @@ func GetFileButtonLabel(urlOrPath string, isOG bool) string {
 	pathClean := extractPathFromURL(urlOrPath)
 	extClean := getExtLabel(pathClean)
 
-	if isSessionMaterialPath(pathClean) || extClean == "ZIP" {
+	if strings.Contains(pathClean, "Studio Sessions") || extClean == "ZIP" {
 		return fmt.Sprintf("Session %s", extClean)
 	}
 	if isOG {
@@ -75,11 +76,6 @@ func parseFileNames(fileNames string) []string {
 	}
 	var result []string
 	for _, line := range splitLines(fileNames) {
-		// Session Title lines sit alongside File Name lines on some entries but
-		// name the DAW project, not an archive file.
-		if sessionTitleRegex.MatchString(line) {
-			continue
-		}
 		clean := strings.TrimSpace(fileNameRegex.ReplaceAllString(line, ""))
 		if clean != "" && !strings.EqualFold(clean, "n/a") {
 			result = append(result, clean)
@@ -275,64 +271,6 @@ func acquireSem(ctx context.Context, sem chan struct{}) bool {
 	}
 }
 
-// coverGroupStripRegex drops the annotations that separate one version of a
-// song from another: every bracketed block ("(feat. Halsey)", "[v1]", "{...}")
-// and bare version tokens such as "v3".
-var coverGroupStripRegex = regexp.MustCompile(`(?i)[\(\[\{][^\)\]\}]*[\)\]\}]|\s*v\d+\b`)
-
-// BaseSongTitle returns the shared song behind a title, dropping feature tags,
-// remix/version annotations and version tokens like "(v1)" or "[v2]" while
-// keeping the original casing.
-func BaseSongTitle(song Song) string {
-	raw := strings.TrimSpace(song.GetName())
-	base := strings.Join(strings.Fields(coverGroupStripRegex.ReplaceAllString(raw, "")), " ")
-	if base == "" {
-		return raw
-	}
-	return base
-}
-
-// CoverGroupKey identifies the song behind a cover lookup so different versions
-// of one song group together.
-func CoverGroupKey(song Song) string {
-	return strings.ToLower(BaseSongTitle(song))
-}
-
-// GroupCoverSongs collapses songs that are the same track for cover-art
-// purposes (differing only by feature/version annotations) into a single entry
-// each, preserving incoming order. Each representative is renamed to the shared
-// base title so its cover lookup matches every version.
-func GroupCoverSongs(songs []Song) []Song {
-	if len(songs) <= 1 {
-		if len(songs) == 1 {
-			songs[0].Name = BaseSongTitle(songs[0])
-			songs[0].Title = ""
-		}
-		return songs
-	}
-	order := make([]string, 0, len(songs))
-	reps := make(map[string]Song, len(songs))
-	for _, s := range songs {
-		base := BaseSongTitle(s)
-		key := strings.ToLower(base)
-		if key == "" {
-			continue
-		}
-		if _, ok := reps[key]; ok {
-			continue
-		}
-		s.Name = base
-		s.Title = ""
-		reps[key] = s
-		order = append(order, key)
-	}
-	grouped := make([]Song, 0, len(order))
-	for _, key := range order {
-		grouped = append(grouped, reps[key])
-	}
-	return grouped
-}
-
 func FindCoverArtFiles(ctx context.Context, song Song, artistFilter string) []string {
 	var searchTerms []string
 	seenTerms := make(map[string]bool)
@@ -402,29 +340,14 @@ type originalFileCandidate struct {
 	score int
 }
 
-// isSessionMaterialPath reports whether a path is session material (a session
-// folder or a session edit) rather than a song file. Only folder segments are
-// checked, so a tagged file whose title happens to contain "Studio Sessions"
-// is still offered.
-func isSessionMaterialPath(path string) bool {
-	norm := strings.ToLower(strings.ReplaceAll(path, "\\", "/"))
-	for _, dir := range []string{"studio sessions", "session edits"} {
-		if strings.HasPrefix(norm, dir+"/") || strings.Contains(norm, "/"+dir+"/") {
-			return true
-		}
-	}
-	return false
-}
-
 func FindSongFiles(ctx context.Context, song Song) ([2]string, [][2]string, int) {
 	var taggedItem [2]string
-	if song.Path != "" && !hasArchiveExt(song.Path) && !isSessionMaterialPath(song.Path) {
+	if song.Path != "" && !hasArchiveExt(song.Path) && !strings.Contains(strings.ToLower(song.Path), "studio sessions") {
 		label := GetFileButtonLabel(song.Path, false)
 		taggedItem = [2]string{label, GetDownloadURL(song.Path)}
 	}
 
-	allFileNames := parseFileNames(song.FileNames)
-	fnList := filterSearchableFileNames(allFileNames)
+	fnList := parseFileNames(song.FileNames)
 	useFileNamesOnly := len(fnList) > 0
 	manifest := ParseAvailableFiles(song.Bitrate)
 
@@ -434,201 +357,154 @@ func FindSongFiles(ctx context.Context, song Song) ([2]string, [][2]string, int)
 
 	searchTerms := deriveCandidateSearchTerms(song, fnList, useFileNamesOnly)
 	sessionFolder := extractSessionFolder(song.Path)
+	eraDirs := GetOriginalFileDirs(song)
 
-	rawCandidates := queryOriginalFileCandidates(ctx, searchTerms, sessionFolder, useFileNamesOnly)
-	// A stored file name such as "Juice" is too generic to search the archive
-	// with, but it still names the song's own file, so look for it inside the
-	// folder that mirrors the one holding the song.
-	if len(fnList) == 0 && len(allFileNames) > 0 {
-		rawCandidates = append(rawCandidates, querySongFolderCandidates(ctx, song, allFileNames)...)
-	}
-	// Original files are often named after the song itself rather than by the
-	// stored file names, so retry with the title before answering with nothing.
-	if len(rawCandidates) == 0 && useFileNamesOnly && ctx.Err() == nil {
-		if titleTerms := deriveCandidateSearchTerms(song, nil, false); len(titleTerms) > 0 {
-			rawCandidates = queryOriginalFileCandidates(ctx, titleTerms, sessionFolder, false)
-		}
-	}
+	rawCandidates := queryOriginalFileCandidates(ctx, searchTerms, eraDirs, sessionFolder, song, useFileNamesOnly)
 	totalCandidates := len(rawCandidates)
 
 	ogItems := filterCandidatesAgainstManifest(rawCandidates, manifest, song.Bitrate)
 	return taggedItem, ogItems, totalCandidates
 }
 
-// FindSnippetFiles lists the snippet files the archive holds for a song. Every
-// title variant is searched and the results are deduplicated, so a snippet
-// stored in both the current and the old snippet folder, or found through two
-// of the song's titles, is returned once.
-func FindSnippetFiles(ctx context.Context, song Song) []string {
-	terms := make([]string, 0, 4)
-	seenTerms := make(map[string]bool)
-	addTerm := func(t string) {
-		t = strings.TrimSpace(t)
-		if t == "" {
-			return
-		}
-		norm := normalizeForMatch(t)
-		if norm == "" || seenTerms[norm] {
-			return
-		}
-		seenTerms[norm] = true
-		terms = append(terms, t)
+func isGenericFileNameSearchTerm(raw string) bool {
+	base := strings.TrimSpace(raw)
+	base = strings.TrimSpace(strings.TrimSuffix(base, filepath.Ext(base)))
+	switch normalizeForMatch(cleanTitleForSessionMatch(base)) {
+	case "", "juice wrld", "juicewrld", "juice", "n a", "na":
+		return true
 	}
-	addTerm(song.GetName())
-	for _, t := range song.TrackTitles {
-		addTerm(t)
-	}
-	for _, a := range song.AltNames {
-		addTerm(a)
-	}
-	if len(terms) == 0 {
-		return nil
-	}
-
-	sem := make(chan struct{}, maxConcurrentRequests)
-	var wg sync.WaitGroup
-	var mu sync.Mutex
-	seenPaths := make(map[string]bool)
-	seenNames := make(map[string]bool)
-	var urls []string
-
-	for _, term := range terms {
-		if !acquireSem(ctx, sem) {
-			break
-		}
-		targetTerm := term
-		wg.Add(1)
-		helpers.Spawn(func() {
-			defer wg.Done()
-			defer func() { <-sem }()
-
-			items, err := BrowseJuiceWRLDFiles(ctx, targetTerm, "")
-			if err != nil {
-				return
-			}
-
-			mu.Lock()
-			defer mu.Unlock()
-			for _, item := range items {
-				if item.Type != "file" || item.Path == "" || !isSnippetPath(item.Path) {
-					continue
-				}
-				nameLower := strings.ToLower(item.Name)
-				if seenPaths[item.Path] || seenNames[nameLower] {
-					continue
-				}
-				seenPaths[item.Path] = true
-				seenNames[nameLower] = true
-				urls = append(urls, GetDownloadURL(item.Path))
-			}
-		})
-	}
-
-	wg.Wait()
-	return urls
-}
-
-// isSnippetPath reports whether a path sits in a snippet folder, ignoring the
-// casing the archive happens to use for it.
-func isSnippetPath(path string) bool {
-	norm := strings.ToLower(strings.ReplaceAll(path, "\\", "/"))
-	return strings.Contains(norm, "snippets/") || strings.Contains(norm, "snippets-old/")
-}
-
-// songFolderName returns the folder that holds a song's tagged file.
-func songFolderName(path string) string {
-	norm := strings.ReplaceAll(strings.TrimSpace(path), "\\", "/")
-	if norm == "" {
-		return ""
-	}
-	parts := strings.Split(norm, "/")
-	if len(parts) < 2 {
-		return ""
-	}
-	return parts[len(parts)-2]
-}
-
-// querySongFolderCandidates lists the original-file folder that mirrors the
-// song's own folder and keeps the files named by the song's stored file names.
-func querySongFolderCandidates(ctx context.Context, song Song, fileNames []string) []originalFileCandidate {
-	folder := songFolderName(song.Path)
-	if folder == "" {
-		return nil
-	}
-	nameSet := make(map[string]bool, len(fileNames))
-	for _, name := range fileNames {
-		if norm := normalizeForMatch(name); norm != "" {
-			nameSet[norm] = true
-		}
-	}
-	if len(nameSet) == 0 {
-		return nil
-	}
-
-	ogDirs := []string{"Original Files", "Compilation/Original Files"}
-	sem := make(chan struct{}, maxConcurrentRequests)
-	var wg sync.WaitGroup
-	var mu sync.Mutex
-	seenPaths := make(map[string]bool)
-	var candidates []originalFileCandidate
-
-	for _, dirPath := range ogDirs {
-		if !acquireSem(ctx, sem) {
-			continue
-		}
-		dir := dirPath
-		wg.Add(1)
-		helpers.Spawn(func() {
-			defer wg.Done()
-			defer func() { <-sem }()
-
-			items, err := BrowseJuiceWRLDFiles(ctx, "", dir+"/"+folder)
-			if err != nil {
-				return
-			}
-
-			mu.Lock()
-			defer mu.Unlock()
-			for _, item := range items {
-				path := item.Path
-				if path == "" || item.Type != "file" || seenPaths[path] {
-					continue
-				}
-				base := strings.TrimSpace(strings.TrimSuffix(item.Name, filepath.Ext(item.Name)))
-				if !nameSet[normalizeForMatch(base)] {
-					continue
-				}
-				seenPaths[path] = true
-				candidates = append(candidates, originalFileCandidate{
-					label: GetFileButtonLabel(path, true),
-					url:   GetDownloadURL(path),
-					path:  path,
-					name:  item.Name,
-					score: 100,
-				})
-			}
-		})
-	}
-
-	wg.Wait()
-	return candidates
+	return false
 }
 
 func deriveCandidateSearchTerms(song Song, fnList []string, useFileNamesOnly bool) []string {
-	if useFileNamesOnly {
-		return fnList
-	}
 	var searchTerms []string
-	songName := song.GetName()
-	baseName := strings.TrimSpace(versionRegex.ReplaceAllString(songName, ""))
-	if baseName != "" {
-		searchTerms = append(searchTerms, baseName)
+	seen := make(map[string]bool)
+	add := func(raw string) {
+		raw = strings.TrimSpace(raw)
+		if raw == "" || strings.EqualFold(raw, "n/a") {
+			return
+		}
+		key := strings.ToLower(raw)
+		if seen[key] {
+			return
+		}
+		seen[key] = true
+		searchTerms = append(searchTerms, raw)
+	}
+	addTitle := func(raw string) {
+		raw = strings.TrimSpace(raw)
+		if raw == "" {
+			return
+		}
+		baseName := strings.TrimSpace(versionRegex.ReplaceAllString(raw, ""))
+		add(baseName)
 		cleanBase := strings.TrimSpace(specialPunctRegex.ReplaceAllString(baseName, ""))
-		if cleanBase != "" && cleanBase != baseName {
-			searchTerms = append(searchTerms, cleanBase)
+		if cleanBase != "" {
+			add(cleanBase)
 		}
 	}
+
+	addTitle(song.GetName())
+	if strings.TrimSpace(song.Title) != "" && !strings.EqualFold(strings.TrimSpace(song.Title), strings.TrimSpace(song.GetName())) {
+		addTitle(song.Title)
+	}
+	for _, tt := range song.TrackTitles {
+		addTitle(tt)
+	}
+	for _, alt := range song.AltNames {
+		addTitle(alt)
+	}
+
+	// FileNames often holds a real filename, but some songs only store generic
+	// values like "juice wrld". Skip those so they cannot match many files.
+	for _, fn := range fnList {
+		clean := strings.TrimSpace(fn)
+		if clean == "" || isGenericFileNameSearchTerm(clean) {
+			continue
+		}
+		cleanNoExt := strings.TrimSpace(strings.TrimSuffix(clean, filepath.Ext(clean)))
+		add(cleanNoExt)
+		if cleaned := cleanTitleForSessionMatch(clean); cleaned != "" {
+			add(cleaned)
+		}
+	}
+
+	_ = useFileNamesOnly
 	return searchTerms
+}
+
+func GetOriginalFileDirs(song Song) []string {
+	const root = "Original Files/"
+
+	foldersByEraID := map[int]string{
+		101: "1. JUICED UP THE EP (Sessions)",
+		103: "2. affliction (Sessions)",
+		104: "3. Heartbroken In Hollywood 9 9 9",
+		105: "4. JuiceWRLD 9 9 9 (Sessions)",
+		106: "5. BINGEDRINKINGMUSIC (Sessions)",
+		107: "6. NOTHING'S DIFFERENT 3 (Sessions)",
+		108: "7. Goodbye & Good Riddance (Sessions)",
+		109: "8. WRLD ON DRUGS (Sessions)",
+		110: "9. Death Race For Love (Sessions)",
+		111: "10. Outsiders (Sessions)",
+		102: "11. Posthumous",
+		112: "11. Posthumous",
+		113: "11. Posthumous",
+		114: "11. Posthumous",
+		115: "11. Posthumous",
+		116: "11. Posthumous",
+		117: "11. Posthumous",
+		118: "11. Posthumous",
+		119: "11. Posthumous",
+	}
+
+	if song.Era != nil {
+		if folder, ok := foldersByEraID[song.Era.ID]; ok {
+			return []string{root + folder}
+		}
+	}
+
+	var textBuilder strings.Builder
+	eraName := ""
+	if song.Era != nil {
+		textBuilder.WriteString(song.Era.Name)
+		textBuilder.WriteString(" ")
+		textBuilder.WriteString(song.Era.Description)
+		textBuilder.WriteString(" ")
+		eraName = strings.ToLower(strings.TrimSpace(song.Era.Name))
+	}
+	textBuilder.WriteString(song.Path)
+	text := strings.ToLower(textBuilder.String())
+
+	switch {
+	case strings.Contains(text, "juiced up") || eraName == "jute":
+		return []string{root + "1. JUICED UP THE EP (Sessions)"}
+	case strings.Contains(text, "affliction") || eraName == "afflictions":
+		return []string{root + "2. affliction (Sessions)"}
+	case strings.Contains(text, "heartbroken in hollywood") || eraName == "hih 999" || eraName == "hih":
+		return []string{root + "3. Heartbroken In Hollywood 9 9 9"}
+	case strings.Contains(text, "juicewrld 9 9 9") || strings.Contains(text, "juice wrld 999") || eraName == "jw 999" || eraName == "jw":
+		return []string{root + "4. JuiceWRLD 9 9 9 (Sessions)"}
+	case strings.Contains(text, "bingedrinkingmusic") || eraName == "bdm":
+		return []string{root + "5. BINGEDRINKINGMUSIC (Sessions)"}
+	case strings.Contains(text, "nothings different") || strings.Contains(text, "nothing's different") || eraName == "nd":
+		return []string{root + "6. NOTHING'S DIFFERENT 3 (Sessions)"}
+	case strings.Contains(text, "goodbye & good riddance") || strings.Contains(text, "goodbye and good riddance") || eraName == "gb&gr" || eraName == "gbgr":
+		return []string{root + "7. Goodbye & Good Riddance (Sessions)"}
+	case strings.Contains(text, "wrld on drugs") || strings.Contains(text, "world on drugs") || eraName == "wod":
+		return []string{root + "8. WRLD ON DRUGS (Sessions)"}
+	case strings.Contains(text, "death race for love") || eraName == "drfl":
+		return []string{root + "9. Death Race For Love (Sessions)"}
+	case strings.Contains(text, "outsiders") || eraName == "out":
+		return []string{root + "10. Outsiders (Sessions)"}
+	case strings.Contains(text, "legends never die") || strings.Contains(text, "fighting demons") ||
+		strings.Contains(text, "pre-party") || strings.Contains(text, "pre party") ||
+		strings.Contains(text, "party never ends") || strings.Contains(text, "posthumous") ||
+		eraName == "lnd" || eraName == "fd" || eraName == "tpp" || eraName == "tpne" || eraName == "post":
+		return []string{root + "11. Posthumous"}
+	}
+
+	return []string{"Original Files", "Compilation/Original Files"}
 }
 
 func extractSessionFolder(path string) string {
@@ -643,7 +519,7 @@ func extractSessionFolder(path string) string {
 	return ""
 }
 
-func queryOriginalFileCandidates(ctx context.Context, terms []string, sessionFolder string, useFileNamesOnly bool) []originalFileCandidate {
+func queryOriginalFileCandidates(ctx context.Context, terms []string, ogDirs []string, sessionFolder string, song Song, useFileNamesOnly bool) []originalFileCandidate {
 	termSet := make(map[string]bool)
 	for _, t := range terms {
 		if t != "" {
@@ -651,7 +527,9 @@ func queryOriginalFileCandidates(ctx context.Context, terms []string, sessionFol
 		}
 	}
 
-	ogDirs := []string{"Original Files", "Compilation/Original Files"}
+	if len(ogDirs) == 0 {
+		ogDirs = []string{"Original Files", "Compilation/Original Files"}
+	}
 	sem := make(chan struct{}, maxConcurrentRequests)
 	var wg sync.WaitGroup
 	var mu sync.Mutex
@@ -687,12 +565,11 @@ outer:
 					if !strings.Contains(path, "Original Files") {
 						continue
 					}
+					if strings.HasPrefix(dir, "Original Files/") && !strings.HasPrefix(path, dir+"/") {
+						continue
+					}
 
-					if useFileNamesOnly {
-						if !isFilenameMatch(item.Name, t, true) {
-							continue
-						}
-					} else if !isOriginalFileTitleMatch(item.Name, t) {
+					if !isSessionFileMatch(item.Name, song) {
 						continue
 					}
 
@@ -920,11 +797,13 @@ func cleanTitleForSessionMatch(raw string) string {
 	ext := filepath.Ext(raw)
 	raw = strings.TrimSuffix(raw, ext)
 	raw = channelSuffixRegex.ReplaceAllString(raw, "")
+	raw = datePrefixRegex.ReplaceAllString(raw, "")
 	raw = trackPrefixRegex.ReplaceAllString(raw, "")
 	raw = artistPrefixRegex.ReplaceAllString(raw, "")
 	for bracketBlockRegex.MatchString(raw) {
 		raw = bracketBlockRegex.ReplaceAllString(raw, " ")
 	}
+	raw = specialPunctRegex.ReplaceAllString(raw, " ")
 	raw = versionSuffixRegex.ReplaceAllString(raw, "")
 	return normalizeForMatch(raw)
 }
@@ -969,6 +848,9 @@ func isSessionFileMatch(itemFileName string, song Song) bool {
 		}
 	}
 	for _, fn := range parseFileNames(song.FileNames) {
+		if isGenericFileNameSearchTerm(fn) {
+			continue
+		}
 		if fnClean := strings.TrimSpace(fn); fnClean != "" {
 			validTitles = append(validTitles, fnClean)
 		}
@@ -985,7 +867,7 @@ func isSessionFileMatch(itemFileName string, song Song) bool {
 			continue
 		}
 
-		if candClean == targetClean || sessionTitleWithSuffix(candClean, targetClean) {
+		if candClean == targetClean {
 			return true
 		}
 
@@ -1003,31 +885,6 @@ func isSessionFileMatch(itemFileName string, song Song) bool {
 		}
 	}
 
-	return false
-}
-
-// sessionTitleWithSuffix accepts a file whose cleaned name is the song title
-// followed by a session marker such as "... session 1" or "... - take 2",
-// which plain equality misses. A bare extra word or number is not enough, so
-// "stastruck 2" is not offered as a file for "stastruck".
-func sessionTitleWithSuffix(candidate, target string) bool {
-	if candidate == "" || target == "" || !strings.HasPrefix(candidate, target) {
-		return false
-	}
-	rest := strings.TrimSpace(strings.TrimPrefix(candidate, target))
-	if rest == "" {
-		return true
-	}
-	for _, sep := range []string{"-", "–", "—", "_", "~", "|", "/", ":"} {
-		if strings.HasPrefix(rest, sep) {
-			return strings.TrimSpace(strings.TrimPrefix(rest, sep)) != ""
-		}
-	}
-	first, _, _ := strings.Cut(rest, " ")
-	switch first {
-	case "session", "sessions", "take", "rough", "mix", "demo", "stem", "stems", "edit", "edits", "wip", "final", "master", "bounce":
-		return true
-	}
 	return false
 }
 
@@ -1600,4 +1457,182 @@ func isInstrumentalAudioMatch(fileName, parentDir string, song Song, known []str
 		}
 	}
 	return false
+}
+
+// isSnippetPath reports whether a path sits in a snippet folder, ignoring the
+// casing the archive happens to use for it.
+func isSnippetPath(path string) bool {
+	norm := strings.ToLower(strings.ReplaceAll(path, "\\", "/"))
+	return strings.Contains(norm, "snippets/") || strings.Contains(norm, "snippets-old/")
+}
+
+// snippetTitleVariants returns every title spelling a song's snippet folder
+// may use. Bracketed suffixes are removed as well, because snippet folders
+// often use the base title only.
+func snippetTitleVariants(song Song) []string {
+	var terms []string
+	seen := make(map[string]bool)
+	add := func(raw string) {
+		raw = strings.TrimSpace(raw)
+		if raw == "" {
+			return
+		}
+		for _, candidate := range []string{
+			raw,
+			strings.TrimSpace(versionRegex.ReplaceAllString(raw, "")),
+			strings.TrimSpace(specialPunctRegex.ReplaceAllString(raw, "")),
+		} {
+			key := strings.ToLower(candidate)
+			if candidate == "" || seen[key] {
+				continue
+			}
+			seen[key] = true
+			terms = append(terms, candidate)
+		}
+	}
+	add(song.GetName())
+	if song.Title != "" && !strings.EqualFold(strings.TrimSpace(song.Title), strings.TrimSpace(song.GetName())) {
+		add(song.Title)
+	}
+	for _, t := range song.TrackTitles {
+		add(t)
+	}
+	for _, a := range song.AltNames {
+		add(a)
+	}
+	return terms
+}
+
+func containsNormalizedWordSeq(haystack, needle string) bool {
+	if haystack == "" || needle == "" {
+		return false
+	}
+	idx := 0
+	for {
+		i := strings.Index(haystack[idx:], needle)
+		if i == -1 {
+			return false
+		}
+		start := idx + i
+		end := start + len(needle)
+		leftOK := start == 0 || haystack[start-1] == ' '
+		rightOK := end == len(haystack) || haystack[end] == ' '
+		if leftOK && rightOK {
+			return true
+		}
+		idx = start + 1
+		if idx >= len(haystack) {
+			return false
+		}
+	}
+}
+
+// FindSnippetFiles lists the snippet files the archive holds for a song. Every
+// title variant is searched. Snippet search results can be folders, so each
+// matched folder is browsed for its files as well. Results are deduplicated
+// by path so a snippet stored under two titles is returned once.
+func FindSnippetFiles(ctx context.Context, song Song) []string {
+	terms := snippetTitleVariants(song)
+	if len(terms) == 0 {
+		return nil
+	}
+
+	var targetNorms []string
+	seenNorms := make(map[string]bool)
+	for _, t := range terms {
+		if norm := normalizeForMatch(t); norm != "" && !seenNorms[norm] {
+			seenNorms[norm] = true
+			targetNorms = append(targetNorms, norm)
+		}
+	}
+	if len(targetNorms) == 0 {
+		return nil
+	}
+
+	matchesSong := func(path string) bool {
+		norm := normalizeForMatch(strings.ReplaceAll(path, "\\", "/"))
+		for _, target := range targetNorms {
+			if containsNormalizedWordSeq(norm, target) {
+				return true
+			}
+		}
+		return false
+	}
+
+	var mu sync.Mutex
+	seenPaths := make(map[string]bool)
+	seenDirs := make(map[string]bool)
+	var urls []string
+
+	addFile := func(item BrowseItem) {
+		if item.Type != "file" || item.Path == "" || !isSnippetPath(item.Path) {
+			return
+		}
+		mu.Lock()
+		if !seenPaths[item.Path] {
+			seenPaths[item.Path] = true
+			urls = append(urls, GetDownloadURL(item.Path))
+		}
+		mu.Unlock()
+	}
+
+	var collectDir func(dir string, depth int)
+	collectDir = func(dir string, depth int) {
+		if depth > 4 || ctx.Err() != nil {
+			return
+		}
+		mu.Lock()
+		if seenDirs[dir] {
+			mu.Unlock()
+			return
+		}
+		seenDirs[dir] = true
+		mu.Unlock()
+
+		items, err := BrowseJuiceWRLDFiles(ctx, "", dir)
+		if err != nil {
+			return
+		}
+		for _, item := range items {
+			if item.Type == "file" {
+				addFile(item)
+			} else if item.Type == "directory" && item.Path != "" && isSnippetPath(item.Path) {
+				collectDir(item.Path, depth+1)
+			}
+		}
+	}
+
+	sem := make(chan struct{}, maxConcurrentRequests)
+	var wg sync.WaitGroup
+	for _, term := range terms {
+		if !acquireSem(ctx, sem) {
+			break
+		}
+		targetTerm := term
+		wg.Add(1)
+		helpers.Spawn(func() {
+			defer wg.Done()
+			defer func() { <-sem }()
+
+			items, err := BrowseJuiceWRLDFiles(ctx, targetTerm, "")
+			if err != nil {
+				return
+			}
+			for _, item := range items {
+				if item.Path == "" || !isSnippetPath(item.Path) {
+					continue
+				}
+				if !matchesSong(item.Path) && !matchesSong(item.Name) {
+					continue
+				}
+				if item.Type == "file" {
+					addFile(item)
+				} else if item.Type == "directory" {
+					collectDir(item.Path, 0)
+				}
+			}
+		})
+	}
+	wg.Wait()
+	return urls
 }

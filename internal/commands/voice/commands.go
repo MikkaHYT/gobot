@@ -189,9 +189,8 @@ func (c *VoiceCmd) handleSetup(ctx *bot.Context) error {
 	}
 
 	embed := &discordgo.MessageEmbed{
-		Title:       "VoiceMaster Configured",
+		Title:       helpers.EmojiSuccess + " VoiceMaster Configured",
 		Description: fmt.Sprintf("Set up VoiceMaster trigger channel <#%s> under category **%s**.\nMembers joining this channel will automatically get their own temporary voice channel.", triggerChannel.ID, categoryName),
-		Color:       helpers.ColorSuccess,
 	}
 	_, err = ctx.ReplyEmbed(embed)
 	return err

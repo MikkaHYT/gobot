@@ -122,6 +122,7 @@ func (c *EmbedCmd) handleJSON(ctx *bot.Context) error {
 	if errVal := listeners.ValidateEmbedSize(targetEmbed); errVal != nil {
 		return ctx.SendError(errVal.Error())
 	}
+	helpers.ClearEmbedColor(targetEmbed)
 
 	msgSend := &discordgo.MessageSend{
 		Embeds: []*discordgo.MessageEmbed{targetEmbed},
@@ -185,7 +186,7 @@ func (c *EmbedCmd) handleTemplate(ctx *bot.Context) error {
 		}
 
 		confirmEmbed := &discordgo.MessageEmbed{
-			Description: fmt.Sprintf("Successfully saved embed template **%s**.", tplName),
+			Description: helpers.EmojiSuccess + fmt.Sprintf(" Successfully saved embed template **%s**.", tplName),
 		}
 		_, err = ctx.ReplyEmbed(confirmEmbed)
 		return err
@@ -238,7 +239,7 @@ func (c *EmbedCmd) handleTemplate(ctx *bot.Context) error {
 		}
 
 		confirmEmbed := &discordgo.MessageEmbed{
-			Description: fmt.Sprintf("Successfully deleted template **%s**.", tplName),
+			Description: helpers.EmojiSuccess + fmt.Sprintf(" Successfully deleted template **%s**.", tplName),
 		}
 		_, errReply := ctx.ReplyEmbed(confirmEmbed)
 		return errReply
@@ -361,7 +362,7 @@ func (c *EditembedCmd) Execute(ctx *bot.Context) error {
 		}
 
 		confirmEmbed := &discordgo.MessageEmbed{
-			Description: fmt.Sprintf("Successfully updated embed in <#%s>! [Jump to Message](%s)", msg.ChannelID, helpers.MessageURL(ctx.Message.GuildID, msg.ChannelID, msg.ID)),
+			Description: helpers.EmojiSuccess + fmt.Sprintf(" Successfully updated embed in <#%s>! [Jump to Message](%s)", msg.ChannelID, helpers.MessageURL(ctx.Message.GuildID, msg.ChannelID, msg.ID)),
 		}
 		_, errReply := ctx.ReplyEmbed(confirmEmbed)
 		return errReply
@@ -381,7 +382,6 @@ func defaultEmbed(ctx *bot.Context) *discordgo.MessageEmbed {
 	embed := &discordgo.MessageEmbed{
 		Title:       "title",
 		Description: "Desc",
-		Color:       helpers.ColorDefault,
 	}
 	if guildName != "" || guildIcon != "" {
 		embed.Footer = &discordgo.MessageEmbedFooter{
@@ -420,6 +420,7 @@ func extractButtons(components []discordgo.MessageComponent) []listeners.CustomB
 
 func launchEmbedSession(ctx *bot.Context, embed *discordgo.MessageEmbed, btns []listeners.CustomButton, targetMsgID, targetChannelID string) error {
 	sessionID := generateSecureEmbedSessionID()
+	helpers.ClearEmbedColor(embed)
 	session := &listeners.EmbedSession{
 		SessionID:       sessionID,
 		AuthorID:        ctx.Message.Author.ID,

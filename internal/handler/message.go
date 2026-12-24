@@ -33,12 +33,17 @@ func (h *Handler) OnMessageCreate(s *discordgo.Session, m *discordgo.MessageCrea
 		}
 	}
 
-	prefix := h.bot.Config.Prefix
+	defaultPrefix := h.bot.Config.Prefix
+	prefix := defaultPrefix
 	if guildCfg != nil && guildCfg.Prefix != "" {
 		prefix = guildCfg.Prefix
 	}
 
 	raw, matched := parseCommandContent(m.Content, prefix, s.State.User.ID)
+	if !matched && prefix != defaultPrefix {
+		prefix = defaultPrefix
+		raw, matched = parseCommandContent(m.Content, prefix, s.State.User.ID)
+	}
 	if !matched {
 		return
 	}

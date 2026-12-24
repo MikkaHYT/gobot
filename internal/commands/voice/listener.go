@@ -63,11 +63,6 @@ func handleChannelJoin(s *discordgo.Session, db *database.DB, v *discordgo.Voice
 	}
 
 	categoryID, _ := db.GetGuildSettingString(v.GuildID, database.SettingVoiceMasterCategoryID)
-	// Keep temporary rooms in the same category as the Join to Create channel so
-	// they are never left uncategorised.
-	if trigger, err := helpers.GetChannel(s, v.ChannelID); err == nil && trigger != nil && trigger.ParentID != "" {
-		categoryID = trigger.ParentID
-	}
 
 	if GlobalManager.IsOnCooldown(v.GuildID, v.UserID) {
 		bot.Debugf("[VOICEMASTER] User %s tried creating room on cooldown in guild %s", v.UserID, v.GuildID)
@@ -105,7 +100,7 @@ func handleChannelJoin(s *discordgo.Session, db *database.DB, v *discordgo.Voice
 			{
 				ID:    v.UserID,
 				Type:  discordgo.PermissionOverwriteTypeMember,
-				Allow: voiceOwnerPermissions,
+				Allow: discordgo.PermissionManageChannels | discordgo.PermissionVoiceMoveMembers | discordgo.PermissionVoiceMuteMembers | discordgo.PermissionVoiceDeafenMembers,
 			},
 		},
 	})

@@ -27,7 +27,7 @@ var (
 func ConfigureAPI(baseURL string, timeout time.Duration) {
 	cfgMu.Lock()
 	defer cfgMu.Unlock()
-	if baseURL != "" {
+	if baseURL != "" && !strings.Contains(strings.ToLower(baseURL), "999universe") {
 		JuiceAPIBase = baseURL
 		JuiceEndpoint = strings.TrimSuffix(JuiceAPIBase, "/") + "/juicewrld"
 	}
@@ -236,24 +236,47 @@ func GetRandomRadioSong(ctx context.Context) (*RadioSongResponse, error) {
 	return fetchAndDecode[RadioSongResponse](ctx, reqURL)
 }
 
+func buildFullAPIURL(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return ""
+	}
+	if strings.HasPrefix(raw, "http://") || strings.HasPrefix(raw, "https://") {
+		return raw
+	}
+	base := strings.TrimSuffix(getJuiceAPIBase(), "/")
+	if strings.HasPrefix(raw, "/") {
+		return base + raw
+	}
+	return base + "/" + raw
+}
+
 func GetDownloadURL(path string) string {
-	return fmt.Sprintf("%s/files/download/?path=%s", getJuiceEndpoint(), url.QueryEscape(path))
+	clean := strings.TrimSpace(path)
+	if clean == "" {
+		return ""
+	}
+	if strings.HasPrefix(clean, "http://") || strings.HasPrefix(clean, "https://") {
+		return clean
+	}
+	if strings.HasPrefix(clean, "/") {
+		return buildFullAPIURL(clean)
+	}
+	return fmt.Sprintf("%s/files/download/?path=%s", getJuiceEndpoint(), url.QueryEscape(clean))
 }
 
 func BuildFullImageURL(imgURL string) string {
+	imgURL = strings.TrimSpace(imgURL)
 	if imgURL == "" {
 		return ""
 	}
 	if strings.HasPrefix(imgURL, "http://") || strings.HasPrefix(imgURL, "https://") {
 		return imgURL
 	}
-	// Site assets such as /assets/wod.webp are served from the API root.
+	// Site assets and API image paths are served from the API root.
 	if strings.HasPrefix(imgURL, "/") {
-		return getJuiceAPIBase() + imgURL
+		return buildFullAPIURL(imgURL)
 	}
-	// Archive paths (cover art) are served by the download endpoint instead of
-	// the site root. Raw archive paths contain spaces, which is not a valid URL
-	// and makes Discord reject the whole message, so they must be escaped.
 	return GetDownloadURL(imgURL)
 }
 

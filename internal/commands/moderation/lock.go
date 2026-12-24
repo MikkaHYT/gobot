@@ -74,7 +74,7 @@ func handleLockToggle(ctx *bot.Context, isLock bool) error {
 	if isLock {
 		if isCurrentlyLocked {
 			embed := &discordgo.MessageEmbed{
-				Description: fmt.Sprintf("**<#%s>** is already locked.", targetChannelID),
+				Description: helpers.EmojiError + fmt.Sprintf(" **<#%s>** is already locked.", targetChannelID),
 			}
 			_, err := ctx.ReplyEmbed(embed)
 			return err
@@ -85,7 +85,7 @@ func handleLockToggle(ctx *bot.Context, isLock bool) error {
 	} else {
 		if !isCurrentlyLocked {
 			embed := &discordgo.MessageEmbed{
-				Description: fmt.Sprintf("**<#%s>** is already unlocked.", targetChannelID),
+				Description: helpers.EmojiError + fmt.Sprintf(" **<#%s>** is already unlocked.", targetChannelID),
 			}
 			_, err := ctx.ReplyEmbed(embed)
 			return err
@@ -120,7 +120,7 @@ func handleLockToggle(ctx *bot.Context, isLock bool) error {
 	}
 
 	embed := &discordgo.MessageEmbed{
-		Description: desc,
+		Description: helpers.EmojiSuccess + " " + desc,
 	}
 	_, err := ctx.ReplyEmbed(embed)
 	return err
@@ -209,9 +209,8 @@ func (c *LockdownCmd) Execute(ctx *bot.Context) error {
 	}
 
 	embed := &discordgo.MessageEmbed{
-		Title:       "Server Lockdown Initiated",
+		Title:       helpers.EmojiWarning + " Server Lockdown Initiated",
 		Description: fmt.Sprintf("Locked **%d** channel(s).\n**Reason:** %s\n\n**Locked Channels:** %s", len(lockedChannels), reason, chanListStr),
-		Color:       helpers.ColorError,
 	}
 	_, err = ctx.ReplyEmbed(embed)
 	return err
@@ -328,9 +327,8 @@ func (c *UnlockdownCmd) Execute(ctx *bot.Context) error {
 	}
 
 	embed := &discordgo.MessageEmbed{
-		Title:       "Server Lockdown Lifted",
+		Title:       helpers.EmojiSuccess + " Server Lockdown Lifted",
 		Description: fmt.Sprintf("Unlocked **%d** channel(s).\n**Reason:** %s\n\n**Unlocked Channels:** %s", len(unlockedChannels), reason, chanListStr),
-		Color:       helpers.ColorSuccess,
 	}
 	_, err = ctx.ReplyEmbed(embed)
 	return err

@@ -57,11 +57,9 @@ func newInteractionRoutes(b *bot.Bot) []interactionRoute {
 		},
 
 		{
-			prefixes:      []string{"vcpanel_"},
-			canonicalName: "voice",
-			handle:        voice.OnVoiceControlInteraction,
+			prefixes: []string{"vcpanel_"},
+			handle:   voice.OnVoiceControlInteraction,
 		},
-
 		{
 			prefixes:     []string{"jw_", "ver_sel_"},
 			canonicalFor: juicewrld.InteractionCommandName,

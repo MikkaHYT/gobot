@@ -219,8 +219,7 @@ func promptDiscordQueueConfirmation(ctx *bot.Context, request queueConfirmationR
 
 	expiresAt := time.Now().Add(queueConfirmationLifetime).Unix()
 	embed := &discordgo.MessageEmbed{
-		Description: fmt.Sprintf("%s\n\nThis confirmation expires <t:%d:R>.", duplicateConfirmationMessage(request.Track, request.Match), expiresAt),
-		Color:       helpers.ColorPending,
+		Description: helpers.EmojiWarning + fmt.Sprintf(" %s\n\nThis confirmation expires <t:%d:R>.", duplicateConfirmationMessage(request.Track, request.Match), expiresAt),
 	}
 	message, err := ctx.Session.ChannelMessageSendComplex(request.ChannelID, &discordgo.MessageSend{
 		Embeds: []*discordgo.MessageEmbed{embed},
@@ -269,13 +268,15 @@ func promptDiscordQueueConfirmation(ctx *bot.Context, request queueConfirmationR
 		cleanup.finish(func() {
 			enqueueErr := confirm(userID, roleIDs)
 			description := fmt.Sprintf("Queued **%s** anyway.", request.Track.Title)
-			color := helpers.ColorSuccess
 			if enqueueErr != nil {
 				description = queueEnqueueErrorMessage("Failed to queue track", enqueueErr)
-				color = helpers.ColorDarkRed
+			}
+			emoji := helpers.EmojiSuccess
+			if enqueueErr != nil {
+				emoji = helpers.EmojiError
 			}
 			_, _ = s.InteractionResponseEdit(i.Interaction, &discordgo.WebhookEdit{
-				Embeds:     &[]*discordgo.MessageEmbed{{Description: description, Color: color}},
+				Embeds:     &[]*discordgo.MessageEmbed{{Description: emoji + " " + description}},
 				Components: &[]discordgo.MessageComponent{},
 			})
 		})

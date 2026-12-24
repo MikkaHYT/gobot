@@ -89,7 +89,7 @@ func (c *RadioGroupCmd) ensureConnected(ctx *bot.Context, suppressAutoplay ...bo
 
 	voiceState, err := GetUserVoiceState(ctx.Session, ctx.Message.GuildID, ctx.Message.Author.ID)
 	if err != nil || voiceState == nil || voiceState.ChannelID == "" {
-		return nil, fmt.Errorf("Please connect to a voice channel before using this command.")
+		return nil, fmt.Errorf("please connect to a voice channel before using this command")
 	}
 
 	if err := checkBotVoicePermissions(ctx.Session, ctx.Message.GuildID, voiceState.ChannelID); err != nil {
@@ -378,9 +378,11 @@ func SendSelfDeletingEmbed(ctx *bot.Context, text string, color int, delay ...ti
 	if len(delay) > 0 && delay[0] > 0 {
 		d = delay[0]
 	}
+	if emoji := helpers.EmojiForColor(color); emoji != "" {
+		text = emoji + " " + text
+	}
 	embed := &discordgo.MessageEmbed{
 		Description: text,
-		Color:       color,
 	}
 	msg, err := ctx.ReplyEmbed(embed)
 	if err == nil && msg != nil {
@@ -398,9 +400,11 @@ func SendSelfDeletingEmbedFromSession(s *discordgo.Session, channelID, text stri
 	if len(delay) > 0 && delay[0] > 0 {
 		d = delay[0]
 	}
+	if emoji := helpers.EmojiForColor(color); emoji != "" {
+		text = emoji + " " + text
+	}
 	embed := &discordgo.MessageEmbed{
 		Description: text,
-		Color:       color,
 	}
 	msg, err := s.ChannelMessageSendEmbed(channelID, embed)
 	if err == nil && msg != nil {

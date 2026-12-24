@@ -124,7 +124,7 @@ func (c *StealCmd) Execute(ctx *bot.Context) error {
 
 		_ = ctx.ReactSuccess()
 		_, err = ctx.ReplyEmbed(&discordgo.MessageEmbed{
-			Description: fmt.Sprintf("Successfully stole sticker! Added as **%s** (`%s`).", newSticker.Name, newSticker.ID),
+			Description: helpers.EmojiSuccess + fmt.Sprintf(" Successfully stole sticker! Added as **%s** (`%s`).", newSticker.Name, newSticker.ID),
 		})
 		return err
 	}
@@ -178,7 +178,7 @@ func (c *StealCmd) Execute(ctx *bot.Context) error {
 
 		_ = ctx.ReactSuccess()
 		_, err = ctx.ReplyEmbed(&discordgo.MessageEmbed{
-			Description: fmt.Sprintf("Stole emoji! Added as %s (`:%s:`) [ID: `%s`]", newEmoji.MessageFormat(), newEmoji.Name, emojiID),
+			Description: helpers.EmojiSuccess + fmt.Sprintf(" Stole emoji! Added as %s (`:%s:`) [ID: `%s`]", newEmoji.MessageFormat(), newEmoji.Name, emojiID),
 		})
 		return err
 	}
@@ -205,7 +205,7 @@ func (c *StealCmd) Execute(ctx *bot.Context) error {
 
 		_ = ctx.ReactSuccess()
 		_, err = ctx.ReplyEmbed(&discordgo.MessageEmbed{
-			Description: fmt.Sprintf("Stole emoji from attachment! Added as %s (`:%s:`)", newEmoji.MessageFormat(), newEmoji.Name),
+			Description: helpers.EmojiSuccess + fmt.Sprintf(" Stole emoji from attachment! Added as %s (`:%s:`)", newEmoji.MessageFormat(), newEmoji.Name),
 		})
 		return err
 	}

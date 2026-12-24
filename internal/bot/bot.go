@@ -33,10 +33,6 @@ type Bot struct {
 
 const (
 	retentionDays = 60
-
-	// workerShutdownTimeout bounds how long Stop waits for background workers.
-	// Without it a worker stuck on network I/O would hang CTRL-C forever.
-	workerShutdownTimeout = 5 * time.Second
 )
 
 type periodicWorkerDef struct {
@@ -67,6 +63,20 @@ func NewBot(cfg *config.Config) (*Bot, error) {
 	s, err := discordgo.New("Bot " + cfg.DiscordToken)
 	if err != nil {
 		return nil, fmt.Errorf("error creating discord session: %w", err)
+	}
+
+	// Surface gateway errors and reconnects in the bot console/log file.
+	s.LogLevel = discordgo.LogWarning
+	discordgo.Logger = func(msgL, caller int, format string, a ...interface{}) {
+		msg := fmt.Sprintf(format, a...)
+		switch msgL {
+		case discordgo.LogError:
+			logger.Errorf("[GATEWAY] %s", msg)
+		case discordgo.LogWarning:
+			logger.Warnf("[GATEWAY] %s", msg)
+		default:
+			logger.Debugf("[GATEWAY] %s", msg)
+		}
 	}
 
 	db, err := database.InitDBWithOptions(cfg.DatabasePath, cfg.DBMaxOpenConns, cfg.DBBusyTimeout)
@@ -212,16 +222,7 @@ func (b *Bot) Stop() {
 		listeners.GlobalEmbedSessions.Stop()
 		listeners.GlobalPaginationStore.Stop()
 
-		workersDone := make(chan struct{})
-		go func() {
-			b.wg.Wait()
-			close(workersDone)
-		}()
-		select {
-		case <-workersDone:
-		case <-time.After(workerShutdownTimeout):
-			logger.Warnf("[SHUTDOWN] Background workers did not stop within %s; continuing shutdown", workerShutdownTimeout)
-		}
+		b.wg.Wait()
 
 		if b.DB != nil {
 			if err := b.DB.Close(); err != nil {

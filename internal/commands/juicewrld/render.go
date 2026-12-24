@@ -66,6 +66,7 @@ func BuildSongInfoCV2Card(song jw.Song) []map[string]interface{} {
 	return components
 }
 
+
 func RenderCommandResponse(ctx *bot.Context, opts RenderOptions) error {
 	if len(opts.Songs) == 0 {
 		return fmt.Errorf("no songs provided to render")
@@ -242,39 +243,6 @@ func buildSongInfoHeader(song jw.Song, commandName, artistFilter string, fileSni
 	return section
 }
 
-// BuildLeakCard renders the card the leak command answers with for the best
-// archive match of query, without posting it anywhere. It reports false when
-// the archive has no matching song or no files to offer for it.
-func BuildLeakCard(ctx context.Context, query string) ([]map[string]interface{}, bool) {
-	query = strings.TrimSpace(query)
-	if query == "" {
-		return nil, false
-	}
-
-	apiCtx, cancel := context.WithTimeout(ctx, jw.GetJuiceAPITimeout())
-	defer cancel()
-
-	songs, err := jw.SearchJuiceWRLDSongs(apiCtx, query, "")
-	if err != nil || len(songs) == 0 {
-		return nil, false
-	}
-	songs = jw.FilterValidSongs(songs, "leak")
-	songs = jw.SortBestMatch(songs, query, "leak")
-	if len(songs) == 0 {
-		return nil, false
-	}
-
-	song := songs[0]
-	body := renderLeakSection(apiCtx, song)
-	if len(body) == 0 {
-		return nil, false
-	}
-
-	components := []map[string]interface{}{buildSongInfoHeader(song, "leak", "", 0)}
-	components = append(components, body...)
-	return components, true
-}
-
 func loadSnippetMedia(apiCtx context.Context, song jw.Song) ([]map[string]interface{}, int) {
 	urls := jw.FindSnippetFiles(apiCtx, song)
 	snippetMediaGallery := make([]map[string]interface{}, 0, len(urls))
@@ -435,69 +403,69 @@ func renderSessionInfoSection(song jw.Song) []map[string]interface{} {
 func renderCoverSection(apiCtx context.Context, song jw.Song, artistFilter string, coverPage int, cachedCoverURLs []string) ([]map[string]interface{}, []map[string]interface{}) {
 	var components []map[string]interface{}
 	var extraRootComponents []map[string]interface{}
+	components = append(components, map[string]interface{}{"type": cv2Divider, "divider": true})
 
 	validCoverURLs := cachedCoverURLs
 	if len(validCoverURLs) == 0 {
 		validCoverURLs = jw.FindCoverArtFiles(apiCtx, song, artistFilter)
 	}
 
-	// A song without artwork is reported inside the same card as every other
-	// result (the way the leak command answers), not as a bare text message.
-	if len(validCoverURLs) == 0 {
-		message := fmt.Sprintf("-# No covers found for **%s**.", jw.BaseSongTitle(song))
-		if artistFilter != "" {
-			message = fmt.Sprintf("-# No covers found for **%s** by `%s`.", jw.BaseSongTitle(song), artistFilter)
+	if len(validCoverURLs) > 0 {
+		const coversPerPage = 10
+		totalPages := (len(validCoverURLs) + coversPerPage - 1) / coversPerPage
+		if totalPages <= 0 {
+			totalPages = 1
 		}
-		components = append(components, helpers.TextDisplay(message))
-		return components, extraRootComponents
-	}
 
-	components = append(components, map[string]interface{}{"type": cv2Divider, "divider": true})
+		page := coverPage
+		if page < 0 {
+			page = 0
+		}
+		if page >= totalPages {
+			page = totalPages - 1
+		}
 
-	const coversPerPage = 10
-	totalPages := (len(validCoverURLs) + coversPerPage - 1) / coversPerPage
-	if totalPages <= 0 {
-		totalPages = 1
-	}
+		start := page * coversPerPage
+		end := start + coversPerPage
+		if end > len(validCoverURLs) {
+			end = len(validCoverURLs)
+		}
 
-	page := coverPage
-	if page < 0 {
-		page = 0
-	}
-	if page >= totalPages {
-		page = totalPages - 1
-	}
+		pageCovers := validCoverURLs[start:end]
+		var mediaGalleryItems []map[string]interface{}
+		for _, u := range pageCovers {
+			mediaGalleryItems = append(mediaGalleryItems, map[string]interface{}{
+				"media": map[string]interface{}{
+					"url": u,
+				},
+			})
+		}
 
-	start := page * coversPerPage
-	end := start + coversPerPage
-	if end > len(validCoverURLs) {
-		end = len(validCoverURLs)
-	}
+		if len(mediaGalleryItems) > 0 {
+			components = append(components, map[string]interface{}{
+				"type":  12,
+				"items": mediaGalleryItems,
+			})
+		}
 
-	pageCovers := validCoverURLs[start:end]
-	var mediaGalleryItems []map[string]interface{}
-	for _, u := range pageCovers {
-		mediaGalleryItems = append(mediaGalleryItems, map[string]interface{}{
-			"media": map[string]interface{}{
-				"url": u,
-			},
-		})
-	}
-
-	if len(mediaGalleryItems) > 0 {
 		components = append(components, map[string]interface{}{
-			"type":  12,
-			"items": mediaGalleryItems,
+			"type":    cv2Text,
+			"content": fmt.Sprintf("-# Displaying %d-%d of %d covers (Page %d of %d) - (Covers may take time to embed) ", start+1, end, len(validCoverURLs), page+1, totalPages),
 		})
-	}
 
-	components = append(components, helpers.TextDisplay(fmt.Sprintf(
-		"-# Covers %d-%d of %d | Page %d/%d",
-		start+1, end, len(validCoverURLs), page+1, totalPages,
-	)))
-
-	if totalPages > 1 {
-		extraRootComponents = append(extraRootComponents, helpers.PaginationRow("jw_cover_prev", "jw_cover_next", page, totalPages))
+		if totalPages > 1 {
+			extraRootComponents = append(extraRootComponents, helpers.PaginationRow("jw_cover_prev", "jw_cover_next", page, totalPages))
+		}
+	} else if artistFilter != "" {
+		components = append(components, map[string]interface{}{
+			"type":    cv2Text,
+			"content": helpers.EmojiError + fmt.Sprintf(" No covers found matching artist `%s`.", artistFilter),
+		})
+	} else {
+		components = append(components, map[string]interface{}{
+			"type":    cv2Text,
+			"content": helpers.EmojiError + " No covers found.",
+		})
 	}
 	return components, extraRootComponents
 }
@@ -519,7 +487,7 @@ func renderSnipSection(snippetMediaGallery []map[string]interface{}, titleName s
 	} else {
 		components = append(components, map[string]interface{}{
 			"type":    cv2Text,
-			"content": fmt.Sprintf("-# No snippets available for **%s**.", titleName),
+			"content": helpers.EmojiError + fmt.Sprintf(" No snippets available for **%s**.", titleName),
 		})
 	}
 	return components
@@ -543,9 +511,9 @@ func renderInstrumentalSection(apiCtx context.Context, song jw.Song) []map[strin
 		components = append(components, helpers.TextDisplay("**Instrumental File(s)**"))
 		components = append(components, buildCV2ButtonRowsRaw(items, 20)...)
 	} else if hasInstrInfo {
-		components = append(components, helpers.TextDisplay("-# No instrumental audio files found in archive."))
+		components = append(components, helpers.TextDisplay(helpers.EmojiError + " No instrumental audio files found in archive."))
 	} else {
-		components = append(components, helpers.TextDisplay("-# No instrumental files found for this song."))
+		components = append(components, helpers.TextDisplay(helpers.EmojiError + " No instrumental files found for this song."))
 	}
 	return components
 }
@@ -590,7 +558,11 @@ func buildVersionSelectMenu(songs []jw.Song, selectedIdx int, customID string) m
 func ExecuteSearchCommand(ctx *bot.Context, commandName string, query string, category string) error {
 	rawQuery := strings.TrimSpace(query)
 	if rawQuery == "" {
-		return ctx.SendError(fmt.Sprintf("Usage: `%s%s <song_name>`", ctx.Prefix, commandName))
+		embed := &discordgo.MessageEmbed{
+			Description: helpers.EmojiWarning + fmt.Sprintf(" Usage: `%s%s <song_name>`", ctx.Prefix, commandName),
+		}
+		_, err := ctx.ReplyEmbed(embed)
+		return err
 	}
 
 	searchQuery := rawQuery
@@ -624,15 +596,19 @@ func ExecuteSearchCommand(ctx *bot.Context, commandName string, query string, ca
 
 	if err != nil {
 		bot.Errorf("[JUICEWRLD] API error for query '%s': %v", searchQuery, err)
-		_ = ctx.Session.ChannelMessageDelete(statusMsg.ChannelID, statusMsg.ID)
-		return ctx.SendError(fmt.Sprintf("An error occurred while searching for `%s`. Please try again later.", searchQuery))
+		_ = helpers.PatchCV2Message(ctx.Session, statusMsg.ChannelID, statusMsg.ID, []map[string]interface{}{
+			helpers.TextDisplay(helpers.EmojiError + fmt.Sprintf(" An error occurred while searching for `%s`. Please try again later.", searchQuery)),
+		}, nil)
+		return nil
 	}
 
 	songs = jw.FilterValidSongs(songs, commandName)
 
 	if len(songs) == 0 {
-		_ = ctx.Session.ChannelMessageDelete(statusMsg.ChannelID, statusMsg.ID)
-		return ctx.SendError(fmt.Sprintf("No results found matching `%s`.", searchQuery))
+		_ = helpers.PatchCV2Message(ctx.Session, statusMsg.ChannelID, statusMsg.ID, []map[string]interface{}{
+			helpers.TextDisplay(helpers.EmojiError + fmt.Sprintf(" No results found matching `%s`.", searchQuery)),
+		}, nil)
+		return nil
 	}
 
 	if commandName == "snip" && len(songs) > 0 {
@@ -640,12 +616,6 @@ func ExecuteSearchCommand(ctx *bot.Context, commandName string, query string, ca
 	}
 
 	songs = jw.SortBestMatch(songs, searchQuery, commandName)
-
-	// Different versions of the same song share one set of cover arts, so the
-	// cover command works on one grouped entry per song rather than every version.
-	if commandName == "cover" {
-		songs = jw.GroupCoverSongs(songs)
-	}
 
 	var initialCoverURLs []string
 	if commandName == "cover" && len(songs) > 0 {
@@ -700,9 +670,9 @@ func ExecuteRandomSongCommand(ctx *bot.Context, filter string) error {
 	song, err := jw.GetRandomSong(apiCtx, filter)
 	if err != nil || song == nil {
 		bot.Errorf("[JUICEWRLD] Random song error: %v", err)
-		errText := "Could not fetch a random song. Please try again."
+		errText := helpers.EmojiError + " Could not fetch a random song. Please try again."
 		if filter != "" {
-			errText = fmt.Sprintf("Could not fetch a random song for filter `%s`. Please check era name or try again.", filter)
+			errText = helpers.EmojiError + fmt.Sprintf(" Could not fetch a random song for filter `%s`. Please check era name or try again.", filter)
 		}
 		_ = helpers.PatchCV2Message(ctx.Session, statusMsg.ChannelID, statusMsg.ID, []map[string]interface{}{
 			helpers.TextDisplay(errText),

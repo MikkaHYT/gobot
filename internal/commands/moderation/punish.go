@@ -105,7 +105,7 @@ func executePunishment(ctx *bot.Context, p punishment, target *discordgo.User, m
 
 	_, err := ctx.ReplyEmbed(&discordgo.MessageEmbed{
 		Title:       p.embedTitle,
-		Description: desc,
+		Description: helpers.EmojiSuccess + " " + desc,
 	})
 	return err
 }
@@ -124,13 +124,16 @@ func sendPunishmentDM(s *discordgo.Session, target *discordgo.User, dm punishmen
 		footer = fmt.Sprintf("Notification from %s", info.guildName)
 	}
 
+	title := dm.Title
+	if emoji := helpers.EmojiForColor(dm.Color); emoji != "" {
+		title = emoji + " " + title
+	}
 	embed := &discordgo.MessageEmbed{
 		Author: &discordgo.MessageEmbedAuthor{
 			Name:    info.guildName,
 			IconURL: info.guildIcon,
 		},
-		Title: dm.Title,
-		Color: dm.Color,
+		Title: title,
 		Fields: []*discordgo.MessageEmbedField{
 			{Name: "Server", Value: info.guildName, Inline: true},
 			{Name: "Moderator", Value: info.moderatorName, Inline: true},

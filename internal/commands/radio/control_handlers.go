@@ -85,7 +85,7 @@ func (c *RadioGroupCmd) handlePause(ctx *bot.Context) error {
 	}); err != nil {
 		return ctx.SendError("There is no track currently playing.")
 	}
-	return SendSelfDeletingEmbed(ctx, fmt.Sprintf("Paused by **%s**.", ctx.Message.Author.Username), helpers.ColorWarn, helpers.DurationFeedbackShort)
+	return SendSelfDeletingEmbed(ctx, fmt.Sprintf("Paused by **%s**.", ctx.Message.Author.Username), helpers.ColorSuccess, helpers.DurationFeedbackShort)
 }
 
 func (c *RadioGroupCmd) handleResume(ctx *bot.Context) error {
@@ -143,7 +143,7 @@ func (c *RadioGroupCmd) handleLoop(ctx *bot.Context, target string) error {
 	}
 	newMode = res.Snapshot.LoopMode
 
-	return SendSelfDeletingEmbed(ctx, fmt.Sprintf("%s set loop mode to **%s**.", newMode, ctx.Message.Author.Username), helpers.ColorInfo, helpers.DurationFeedbackShort)
+	return SendSelfDeletingEmbed(ctx, fmt.Sprintf("%s set loop mode to **%s**.", newMode, ctx.Message.Author.Username), helpers.ColorSuccess, helpers.DurationFeedbackShort)
 }
 
 func (c *RadioGroupCmd) handleQueue(ctx *bot.Context) error {
@@ -171,8 +171,7 @@ func (c *RadioGroupCmd) handleNowPlaying(ctx *bot.Context) error {
 
 	if !ok || snap.Current == nil {
 		embed := &discordgo.MessageEmbed{
-			Description: "No song is currently playing on the radio.",
-			Color:       helpers.ColorDefault,
+			Description: helpers.EmojiError + " No song is currently playing on the radio.",
 		}
 		_, err := ctx.ReplyEmbed(embed)
 		return err
@@ -227,8 +226,7 @@ func (c *RadioGroupCmd) handleClearQueue(ctx *bot.Context) error {
 	}
 
 	embed := &discordgo.MessageEmbed{
-		Description: "Cleared all upcoming tracks from queue.",
-		Color:       helpers.ColorError,
+		Description: helpers.EmojiSuccess + " Cleared all upcoming tracks from queue.",
 	}
 	_, err = ctx.ReplyEmbed(embed)
 	return err
@@ -244,8 +242,7 @@ func (c *RadioGroupCmd) handleHistory(ctx *bot.Context) error {
 
 	if len(snap.History) == 0 {
 		embed := &discordgo.MessageEmbed{
-			Description: "No track history recorded for this session.",
-			Color:       helpers.ColorDefault,
+			Description: helpers.EmojiError + " No track history recorded for this session.",
 		}
 		_, err := ctx.ReplyEmbed(embed)
 		return err
@@ -287,8 +284,7 @@ func (c *RadioGroupCmd) handleLeave(ctx *bot.Context) error {
 	}
 
 	embed := &discordgo.MessageEmbed{
-		Description: "Disconnected radio from voice channel.",
-		Color:       helpers.ColorError,
+		Description: helpers.EmojiSuccess + " Disconnected radio from voice channel.",
 	}
 	_, err = ctx.ReplyEmbed(embed)
 	return err

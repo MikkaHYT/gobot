@@ -37,7 +37,6 @@ func OnAFKMessageCreate(db *database.DB, defaultPrefix ...string) func(s *discor
 						durationStr := helpers.FormatDuration(time.Since(afk.SinceTimestamp))
 						embed := &discordgo.MessageEmbed{
 							Description: fmt.Sprintf("Welcome back %s, you were AFK for **%s**.", m.Author.Mention(), durationStr),
-							Color:       helpers.ColorDefault,
 						}
 						_, _ = s.ChannelMessageSendEmbed(m.ChannelID, embed)
 					}
@@ -64,7 +63,6 @@ func OnAFKMessageCreate(db *database.DB, defaultPrefix ...string) func(s *discor
 			if len(afkNotifications) > 0 {
 				embed := &discordgo.MessageEmbed{
 					Description: strings.Join(afkNotifications, "\n"),
-					Color:       helpers.ColorDefault,
 				}
 				_, _ = s.ChannelMessageSendEmbed(m.ChannelID, embed)
 			}

@@ -45,8 +45,7 @@ func (c *RoleCmd) handleCreate(ctx *bot.Context) error {
 
 	_ = ctx.ReactSuccess()
 	_, err = ctx.ReplyEmbed(&discordgo.MessageEmbed{
-		Description: fmt.Sprintf("Created role <@&%s> with color `#%06X`.", newRole.ID, newRole.Color),
-		Color:       newRole.Color,
+		Description: helpers.EmojiSuccess + fmt.Sprintf(" Created role <@&%s> with color `#%06X`.", newRole.ID, newRole.Color),
 	})
 	return err
 }
@@ -345,8 +344,7 @@ func (c *RoleCmd) handleCopy(ctx *bot.Context) error {
 
 	_ = ctx.ReactSuccess()
 	_, err = ctx.ReplyEmbed(&discordgo.MessageEmbed{
-		Description: fmt.Sprintf("Copied settings from <@&%s> to new role <@&%s>.", targetRole.ID, newRole.ID),
-		Color:       newRole.Color,
+		Description: helpers.EmojiSuccess + fmt.Sprintf(" Copied settings from <@&%s> to new role <@&%s>.", targetRole.ID, newRole.ID),
 	})
 	return err
 }

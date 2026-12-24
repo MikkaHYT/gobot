@@ -1,4 +1,4 @@
-# Commands - 143 (321 Total)
+# Commands - 144 (322 Total)
 
 > prefix: `,`
 >
@@ -8,7 +8,7 @@
 
 > **Some permissions may be missing.**
 
-**Categories:** [Giveaway](#giveaway) (6) · [Juice WRLD](#juice-wrld) (38) · [Last.fm](#lastfm) (17) · [Leveling](#leveling) (15) · [Media & Fun](#media--fun) (28) · [Moderation](#moderation) (122) · [Server Configuration](#server-configuration) (43) · [Utility](#utility) (35) · [Voice & VC](#voice--vc) (17)
+**Categories:** [Giveaway](#giveaway) (6) · [Juice WRLD](#juice-wrld) (38) · [Last.fm](#lastfm) (17) · [Leveling](#leveling) (15) · [Media & Fun](#media--fun) (28) · [Moderation](#moderation) (122) · [Server Configuration](#server-configuration) (44) · [Utility](#utility) (35) · [Voice & VC](#voice--vc) (17)
 
 ---
 
@@ -280,7 +280,7 @@
 
 ---
 
-## Server Configuration - 18 (43 Total)
+## Server Configuration - 19 (44 Total)
 
 | Command | Aliases | Usage | Description | Permission |
 |---|---|---|---|---|
@@ -298,6 +298,7 @@
 | > `server remove` | - | `,blacklist server remove <guild_id>` | Remove a server from the blacklist (bot owners) | - |
 | > `user add` | - | `,blacklist user add <@user\|id> [--global] [reason]` | Blacklist a user from using commands | - |
 | > `user remove` | - | `,blacklist user remove <@user\|id> [--global]` | Remove a user from the blacklist | - |
+| `command` | - | `,command disable\|enable\|list [command] [notice]` | Temporarily switch a command off or back on, with a notice for users. | - |
 | `disablecmd` | `disablecommand`, `gdisablecmd`, `globaldisablecmd` | `,disablecmd <command_name> [--global]` | Disable a command server-wide or globally (bot owners). | - |
 | `disabledcmds` | `disabledcommands`, `listdisabled` | `,disabledcmds [--global]` | List all disabled commands in this server or globally. | - |
 | `embedcolor` | `setembedcolor`, `color` | `,embedcolor [hex_code \| default \| clear]` | Sets or views the default embed color for this server. | Administrator |

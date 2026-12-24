@@ -69,18 +69,17 @@ func GiveRoles(ctx *bot.Context, targetUser *discordgo.User, targetMember *disco
 		if len(targetRoles) > 1 {
 			roleWord = "roles"
 		}
-		desc = fmt.Sprintf("**%s** already has %s %s.", targetUser.Mention(), roleWord, formatRoleMentions(targetRoles))
+		desc = helpers.EmojiError + fmt.Sprintf(" **%s** already has %s %s.", targetUser.String(), roleWord, formatRoleMentions(targetRoles))
 	} else {
 		roleWord := "role"
 		if len(given) > 1 {
 			roleWord = "roles"
 		}
-		desc = fmt.Sprintf("Gave %s %s to **%s**.", roleWord, formatRoleMentions(given), targetUser.Mention())
+		desc = helpers.EmojiSuccess + fmt.Sprintf(" Gave %s %s to **%s**.", roleWord, formatRoleMentions(given), targetUser.String())
 	}
 
 	_, err := ctx.ReplyEmbed(&discordgo.MessageEmbed{
-		Color:       helpers.ColorSuccess,
-		Description: bot.EmojiSuccess() + " " + desc,
+		Description: desc,
 	})
 	return err
 }
@@ -140,18 +139,17 @@ func RemoveRoles(ctx *bot.Context, targetUser *discordgo.User, targetMember *dis
 		if len(targetRoles) > 1 {
 			roleWord = "roles"
 		}
-		desc = fmt.Sprintf("**%s** does not have %s %s.", targetUser.Mention(), roleWord, formatRoleMentions(targetRoles))
+		desc = helpers.EmojiError + fmt.Sprintf(" **%s** does not have %s %s.", targetUser.String(), roleWord, formatRoleMentions(targetRoles))
 	} else {
 		roleWord := "role"
 		if len(removed) > 1 {
 			roleWord = "roles"
 		}
-		desc = fmt.Sprintf("Removed %s %s from **%s**.", roleWord, formatRoleMentions(removed), targetUser.Mention())
+		desc = helpers.EmojiSuccess + fmt.Sprintf(" Removed %s %s from **%s**.", roleWord, formatRoleMentions(removed), targetUser.String())
 	}
 
 	_, err := ctx.ReplyEmbed(&discordgo.MessageEmbed{
-		Color:       helpers.ColorSuccess,
-		Description: bot.EmojiSuccess() + " " + desc,
+		Description: desc,
 	})
 	return err
 }
@@ -199,8 +197,7 @@ func TempRole(ctx *bot.Context, targetUser *discordgo.User, targetMember *discor
 
 	expiresAt := time.Now().Add(duration)
 	_, err := ctx.ReplyEmbed(&discordgo.MessageEmbed{
-		Color:       helpers.ColorSuccess,
-		Description: fmt.Sprintf("%s Temporarily gave role <@&%s> to **%s** for **%s** (expires <t:%d:R>).", bot.EmojiSuccess(), targetRole.ID, targetUser.Mention(), durStr, expiresAt.Unix()),
+		Description: fmt.Sprintf("Temporarily gave role <@&%s> to **%s** for **%s** (expires <t:%d:R>).", targetRole.ID, targetUser.String(), durStr, expiresAt.Unix()),
 	})
 	return err
 }
@@ -286,27 +283,26 @@ func ToggleRoles(ctx *bot.Context, targetUser *discordgo.User, targetMember *dis
 		if len(toRemove) > 1 {
 			remWord = "roles"
 		}
-		desc = fmt.Sprintf("Gave %s %s and removed %s %s for **%s**.",
+		desc = helpers.EmojiSuccess + fmt.Sprintf(" Gave %s %s and removed %s %s for **%s**.",
 			addWord, formatRoleMentions(toAdd),
 			remWord, formatRoleMentions(toRemove),
-			targetUser.Mention())
+			targetUser.String())
 	} else if len(toAdd) > 0 {
 		roleWord := "role"
 		if len(toAdd) > 1 {
 			roleWord = "roles"
 		}
-		desc = fmt.Sprintf("Gave %s %s to **%s**.", roleWord, formatRoleMentions(toAdd), targetUser.Mention())
+		desc = helpers.EmojiSuccess + fmt.Sprintf(" Gave %s %s to **%s**.", roleWord, formatRoleMentions(toAdd), targetUser.String())
 	} else {
 		roleWord := "role"
 		if len(toRemove) > 1 {
 			roleWord = "roles"
 		}
-		desc = fmt.Sprintf("Removed %s %s from **%s**.", roleWord, formatRoleMentions(toRemove), targetUser.Mention())
+		desc = helpers.EmojiSuccess + fmt.Sprintf(" Removed %s %s from **%s**.", roleWord, formatRoleMentions(toRemove), targetUser.String())
 	}
 
 	_, err := ctx.ReplyEmbed(&discordgo.MessageEmbed{
-		Color:       helpers.ColorSuccess,
-		Description: bot.EmojiSuccess() + " " + desc,
+		Description: desc,
 	})
 	return err
 }

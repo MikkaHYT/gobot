@@ -61,11 +61,6 @@ type GuildConfig struct {
 	GoodbyeMessage                 string   `json:"goodbye_message"`
 	GoodbyeEmbedJSON               string   `json:"goodbye_embed_json"`
 	GoodbyeIsEmbed                 bool     `json:"goodbye_is_embed"`
-	PingProtectRules               []string `json:"ping_protect_rules"`
-	PingProtectExcludedRoles       []string `json:"ping_protect_excluded_roles"`
-	BotProtectExcludedRoles        []string `json:"bot_protect_excluded_roles"`
-	BotProtectTrustedUsers         []string `json:"bot_protect_trusted_users"`
-	BotProtectMode                 string   `json:"bot_protect_mode"`
 }
 
 func (c *GuildConfig) Clone() *GuildConfig {
@@ -82,10 +77,6 @@ func (c *GuildConfig) Clone() *GuildConfig {
 	clone.WordFilterWhitelistedRoleIDs = slices.Clone(c.WordFilterWhitelistedRoleIDs)
 	clone.IgnoredLevelChannelIDs = slices.Clone(c.IgnoredLevelChannelIDs)
 	clone.LockedChannelIDs = slices.Clone(c.LockedChannelIDs)
-	clone.PingProtectRules = slices.Clone(c.PingProtectRules)
-	clone.PingProtectExcludedRoles = slices.Clone(c.PingProtectExcludedRoles)
-	clone.BotProtectExcludedRoles = slices.Clone(c.BotProtectExcludedRoles)
-	clone.BotProtectTrustedUsers = slices.Clone(c.BotProtectTrustedUsers)
 
 	return &clone
 }
@@ -140,26 +131,7 @@ const (
 	SettingGoodbyeMessage               GuildSetting = "goodbye_message"
 	SettingGoodbyeEmbedJSON             GuildSetting = "goodbye_embed_json"
 	SettingGoodbyeIsEmbed               GuildSetting = "goodbye_is_embed"
-	SettingPingProtectRules             GuildSetting = "ping_protect_rules"
-	SettingPingProtectExcludedRoles     GuildSetting = "ping_protect_excluded_roles"
-	SettingBotProtectExcludedRoles      GuildSetting = "bot_protect_excluded_roles"
-	SettingBotProtectTrustedUsers       GuildSetting = "bot_protect_trusted_users"
-	SettingBotProtectMode               GuildSetting = "bot_protect_mode"
 )
-
-const (
-	BotProtectModeOn  = "on"
-	BotProtectModeOff = "off"
-)
-
-func NormalizeBotProtectMode(mode string) string {
-	switch strings.ToLower(strings.TrimSpace(mode)) {
-	case "off", "disable", "disabled", "false", "0", "no":
-		return BotProtectModeOff
-	default:
-		return BotProtectModeOn
-	}
-}
 
 const (
 	RadioRestrictionModeAll          = "all"
@@ -228,11 +200,6 @@ var validGuildColumns = map[GuildSetting]string{
 	SettingGoodbyeMessage:               "goodbye_message",
 	SettingGoodbyeEmbedJSON:             "goodbye_embed_json",
 	SettingGoodbyeIsEmbed:               "goodbye_is_embed",
-	SettingPingProtectRules:             "ping_protect_rules",
-	SettingPingProtectExcludedRoles:     "ping_protect_excluded_roles",
-	SettingBotProtectExcludedRoles:      "bot_protect_excluded_roles",
-	SettingBotProtectTrustedUsers:       "bot_protect_trusted_users",
-	SettingBotProtectMode:               "bot_protect_mode",
 }
 
 func (d *DB) GetGuildConfig(guildID string) (*GuildConfig, error) {
@@ -293,18 +260,10 @@ func (d *DB) GetGuildConfig(guildID string) (*GuildConfig, error) {
 		GoodbyeMessage:                 "",
 		GoodbyeEmbedJSON:               "",
 		GoodbyeIsEmbed:                 false,
-		PingProtectRules:               make([]string, 0),
-		PingProtectExcludedRoles:       make([]string, 0),
-		BotProtectExcludedRoles:        make([]string, 0),
-		BotProtectTrustedUsers:         make([]string, 0),
-		BotProtectMode:                 BotProtectModeOn,
 	}
 
 	var autorolesJSON, blChannelsJSON, blRolesJSON, blUsersJSON string
 	var inviteRolesJSON, wordRolesJSON, ignoredLevelJSON, lockedJSON string
-	var pingProtectJSON string
-	var pingProtectExcludedJSON, botProtectExcludedJSON, botProtectTrustedUsersJSON string
-	var botProtectMode string
 	var inviteFilterEnabledStr, xpMultiplierStr, levelRolesStackStr string
 
 	query := `SELECT prefix, embed_color, mod_log_channel_id, starboard_channel_id, starboard_threshold,
@@ -312,15 +271,14 @@ func (d *DB) GetGuildConfig(guildID string) (*GuildConfig, error) {
 	          radio_restriction_mode, radio_autojoin_channel_id, radio_player_channel_id, levelup_messages_enabled,
 	          jail_role_id, jail_channel_id, mute_role_id, imagemute_role_id, reactionmute_role_id,
 	          blacklisted_channels, blacklisted_roles, blacklisted_users,
-	          voicemaster_trigger_channel_id, voicemaster_category_id, jtc_member_counter_channel_id,
-	          jtc_interface_channel_id,
-	          invite_filter_enabled, invite_filter_punishment, invite_filter_whitelisted_roles,
+	          		  voicemaster_trigger_channel_id, voicemaster_category_id, jtc_member_counter_channel_id,
+		  jtc_interface_channel_id,
+		  invite_filter_enabled, invite_filter_punishment, invite_filter_whitelisted_roles,
 	          word_filter_whitelisted_roles, word_filter_punishment, xp_multiplier,
 	          ignored_level_channel_ids, level_roles_stack, locked_channels,
 	          welcome_channel_id, welcome_message, welcome_embed_json, welcome_is_embed,
 	          welcome_dm_enabled, welcome_dm_message, welcome_dm_embed_json, welcome_dm_is_embed,
-	          goodbye_channel_id, goodbye_message, goodbye_embed_json, goodbye_is_embed,
-	          ping_protect_rules, ping_protect_excluded_roles, bot_protect_excluded_roles, bot_protect_trusted_users, bot_protect_mode
+	          goodbye_channel_id, goodbye_message, goodbye_embed_json, goodbye_is_embed
 	          FROM guild_configs WHERE guild_id = ?`
 
 	err := d.conn.QueryRowContext(ctx, query, guildID).Scan(
@@ -371,11 +329,6 @@ func (d *DB) GetGuildConfig(guildID string) (*GuildConfig, error) {
 		&cfg.GoodbyeMessage,
 		&cfg.GoodbyeEmbedJSON,
 		&cfg.GoodbyeIsEmbed,
-		&pingProtectJSON,
-		&pingProtectExcludedJSON,
-		&botProtectExcludedJSON,
-		&botProtectTrustedUsersJSON,
-		&botProtectMode,
 	)
 
 	if errors.Is(err, sql.ErrNoRows) {
@@ -424,19 +377,6 @@ func (d *DB) GetGuildConfig(guildID string) (*GuildConfig, error) {
 	if err := unmarshalStringSlice(lockedJSON, "locked_channels", guildID, &cfg.LockedChannelIDs); err != nil {
 		return nil, err
 	}
-	if err := unmarshalStringSlice(pingProtectJSON, "ping_protect_rules", guildID, &cfg.PingProtectRules); err != nil {
-		return nil, err
-	}
-	if err := unmarshalStringSlice(pingProtectExcludedJSON, "ping_protect_excluded_roles", guildID, &cfg.PingProtectExcludedRoles); err != nil {
-		return nil, err
-	}
-	if err := unmarshalStringSlice(botProtectExcludedJSON, "bot_protect_excluded_roles", guildID, &cfg.BotProtectExcludedRoles); err != nil {
-		return nil, err
-	}
-	if err := unmarshalStringSlice(botProtectTrustedUsersJSON, "bot_protect_trusted_users", guildID, &cfg.BotProtectTrustedUsers); err != nil {
-		return nil, err
-	}
-	cfg.BotProtectMode = NormalizeBotProtectMode(botProtectMode)
 
 	if d.Cache != nil {
 		d.Cache.Set(guildID, cfg.Clone())
@@ -626,8 +566,7 @@ func (d *DB) GetGuildSetting(guildID string, key GuildSetting) (any, error) {
 		return val, nil
 
 	case SettingAutoroleIDs, SettingBlacklistedChannelIDs, SettingBlacklistedRoleIDs, SettingBlacklistedUserIDs,
-		SettingInviteFilterWhitelistedRoles, SettingWordFilterWhitelistedRoles, SettingIgnoredLevelChannelIDs, SettingLockedChannels,
-		SettingPingProtectRules, SettingPingProtectExcludedRoles, SettingBotProtectExcludedRoles, SettingBotProtectTrustedUsers:
+		SettingInviteFilterWhitelistedRoles, SettingWordFilterWhitelistedRoles, SettingIgnoredLevelChannelIDs, SettingLockedChannels:
 		var jsonStr string
 		err := d.conn.QueryRowContext(ctx, query, guildID).Scan(&jsonStr)
 		if errors.Is(err, sql.ErrNoRows) {
@@ -655,9 +594,6 @@ func (d *DB) GetGuildSetting(guildID string, key GuildSetting) (any, error) {
 			if key == SettingRadioRestrictionMode {
 				return RadioRestrictionModeAll, nil
 			}
-			if key == SettingBotProtectMode {
-				return BotProtectModeOn, nil
-			}
 			return "", nil
 		}
 		if err != nil {
@@ -673,15 +609,9 @@ func (d *DB) GetGuildSetting(guildID string, key GuildSetting) (any, error) {
 			if key == SettingRadioRestrictionMode {
 				return RadioRestrictionModeAll, nil
 			}
-			if key == SettingBotProtectMode {
-				return BotProtectModeOn, nil
-			}
 		}
 		if key == SettingRadioRestrictionMode {
 			return NormalizeRadioRestrictionMode(val), nil
-		}
-		if key == SettingBotProtectMode {
-			return NormalizeBotProtectMode(val), nil
 		}
 		return val, nil
 	}

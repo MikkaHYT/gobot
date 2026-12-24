@@ -117,7 +117,6 @@ func OnStarboardReactionAdd(db *database.DB) func(s *discordgo.Session, r *disco
 				Text: fmt.Sprintf("ID: %s", msg.ID),
 			},
 			Timestamp: msg.Timestamp.Format(time.RFC3339),
-			Color:     helpers.ColorStarboard,
 		}
 
 		for _, att := range msg.Attachments {

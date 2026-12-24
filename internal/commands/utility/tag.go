@@ -165,7 +165,7 @@ func (c *TagCmd) handleInfo(ctx *bot.Context) error {
 	if err != nil {
 		if errors.Is(err, database.ErrNotFound) {
 			embed := &discordgo.MessageEmbed{
-				Description: fmt.Sprintf("Tag **%s** does not exist.", tagName),
+				Description: helpers.EmojiError + fmt.Sprintf(" Tag **%s** does not exist.", tagName),
 			}
 			_, errReply := ctx.ReplyEmbed(embed)
 			return errReply
@@ -280,7 +280,7 @@ func (c *TagCmd) handleSearch(ctx *bot.Context) error {
 
 	if len(tags) == 0 {
 		embed := &discordgo.MessageEmbed{
-			Description: fmt.Sprintf("No tags found matching query **%q**.", query),
+			Description: helpers.EmojiError + fmt.Sprintf(" No tags found matching query **%q**.", query),
 		}
 		_, err = ctx.ReplyEmbed(embed)
 		return err

@@ -163,7 +163,7 @@ func LoadConfigWithEnv(getenv func(string) string) (*Config, error) {
 	cfg.MaxSnipeLimit = envIntBounded(get, "MAX_SNIPE_LIMIT", cfg.MaxSnipeLimit, 1, 10000)
 	cfg.SnipeExpirationHours = envIntBounded(get, "SNIPE_EXPIRATION_HOURS", cfg.SnipeExpirationHours, 1, 720)
 
-	if v := get("JUICEWRLD_API_URL"); v != "" {
+	if v := get("JUICEWRLD_API_URL"); v != "" && !strings.Contains(strings.ToLower(v), "999universe") {
 		cfg.JuiceWRLDAPIURL = v
 	}
 	cfg.JuiceWRLDAPITimeout = envDurationBounded(get, "JUICEWRLD_API_TIMEOUT", cfg.JuiceWRLDAPITimeout, 500*time.Millisecond, 60*time.Second)

@@ -184,9 +184,9 @@ func (c *UnjailCmd) Execute(ctx *bot.Context) error {
 	}
 
 	if len(res.Missed) > 0 {
-		msg, errSend := ctx.ReplyEmbed(&discordgo.MessageEmbed{Description: bot.CleanErrorMessage(fmt.Sprintf(
+		msg, errSend := ctx.ReplyEmbed(&discordgo.MessageEmbed{Description: helpers.EmojiWarning + " " + bot.CleanErrorMessage(fmt.Sprintf(
 			"**%s** could not be fully released. Not restored: %s.\nReply **FORCE** to this message within 2 minutes to complete anyway.",
-			targetUser.String(), strings.Join(res.Missed, ", "))), Color: helpers.ColorDarkRed})
+			targetUser.String(), strings.Join(res.Missed, ", ")))})
 		if errSend == nil && msg != nil {
 			registerUnjailForce(msg.ID, unjailForceRequest{
 				guildID:     ctx.Message.GuildID,

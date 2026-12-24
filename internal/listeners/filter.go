@@ -121,9 +121,8 @@ func executePunishment(s *discordgo.Session, db *database.DB, p punishmentParams
 	switch normPunishment {
 	case "warn":
 		embed := &discordgo.MessageEmbed{
-			Title:       "AutoMod Warning",
+			Title:       helpers.EmojiWarning + " AutoMod Warning",
 			Description: fmt.Sprintf("%s, your message was removed: **%s**.", p.Author.Mention(), p.Reason),
-			Color:       helpers.ColorWarn,
 		}
 		msg, err := s.ChannelMessageSendEmbed(p.ChannelID, embed)
 		if err != nil || msg == nil {

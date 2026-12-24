@@ -95,7 +95,7 @@ func (c *SlowmodeCmd) Execute(ctx *bot.Context) error {
 	}
 
 	_, err = ctx.ReplyEmbed(&discordgo.MessageEmbed{
-		Description: desc,
+		Description: helpers.EmojiSuccess + " " + desc,
 	})
 	return err
 }

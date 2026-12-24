@@ -27,8 +27,6 @@ var Commands = []commands.Command{
 	&AutoroleCmd{},
 	&DisableSelfReactCmd{},
 	&AntiMP3Cmd{},
-	&AntinukeCmd{},
-	&PingProtectCmd{},
 	&PrefixCmd{},
 	&EmbedColorCmd{},
 	&SetServerAvatarCmd{},

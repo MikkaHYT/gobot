@@ -135,8 +135,7 @@ func (c *SetupCmd) Execute(ctx *bot.Context) error {
 	}
 
 	_, err = ctx.ReplyEmbed(&discordgo.MessageEmbed{
-		Description: "Configuration saved successfully. Roles and channels have been updated.",
-		Color:       helpers.ColorSuccess,
+		Description: helpers.EmojiSuccess + " Configuration saved successfully. Roles and channels have been updated.",
 	})
 	return err
 }
@@ -485,7 +484,6 @@ func buildSummaryEmbed(cfg *database.GuildConfig) *discordgo.MessageEmbed {
 	return &discordgo.MessageEmbed{
 		Title:       "Server Settings",
 		Description: "Select a section to edit it. Changes remain unchanged until you click **Save Changes**.",
-		Color:       helpers.ColorBlurple,
 		Footer: &discordgo.MessageEmbedFooter{
 			Text: "Admin-only dashboard",
 		},

@@ -156,7 +156,6 @@ func (c *RipCmd) Execute(ctx *bot.Context) error {
 
 	statusEmbed := &discordgo.MessageEmbed{
 		Description: desc,
-		Color:       helpers.ColorInfo,
 	}
 
 	msg, err := ctx.ReplyEmbed(statusEmbed)
@@ -187,21 +186,18 @@ func (c *RipCmd) Execute(ctx *bot.Context) error {
 		presenter.Stop()
 		if errors.Is(submitErr, ripper.ErrUserSlotExhausted) {
 			_, _ = ctx.Session.ChannelMessageEditEmbed(msg.ChannelID, msg.ID, &discordgo.MessageEmbed{
-				Description: "You already have 2 active downloads in progress. Please wait for them to complete.",
-				Color:       helpers.ColorError,
+				Description: helpers.EmojiError + " You already have 2 active downloads in progress. Please wait for them to complete.",
 			})
 			return nil
 		}
 		if errors.Is(submitErr, ripper.ErrQueueFull) {
 			_, _ = ctx.Session.ChannelMessageEditEmbed(msg.ChannelID, msg.ID, &discordgo.MessageEmbed{
-				Description: "The download queue is currently full. Please try again in a moment.",
-				Color:       helpers.ColorError,
+				Description: helpers.EmojiError + " The download queue is currently full. Please try again in a moment.",
 			})
 			return nil
 		}
 		_, _ = ctx.Session.ChannelMessageEditEmbed(msg.ChannelID, msg.ID, &discordgo.MessageEmbed{
-			Description: "Failed to queue download request.",
-			Color:       helpers.ColorError,
+			Description: helpers.EmojiError + " Failed to queue download request.",
 		})
 		return submitErr
 	}

@@ -36,7 +36,7 @@ func (c *EmojiCmd) handleAdd(ctx *bot.Context) error {
 
 	_ = ctx.ReactSuccess()
 	_, err = ctx.ReplyEmbed(&discordgo.MessageEmbed{
-		Description: fmt.Sprintf("Added new emoji: %s (`:%s:`)", emoji.MessageFormat(), emoji.Name),
+		Description: helpers.EmojiSuccess + fmt.Sprintf(" Added new emoji: %s (`:%s:`)", emoji.MessageFormat(), emoji.Name),
 	})
 	return err
 }
@@ -63,7 +63,7 @@ func (c *EmojiCmd) handleRemove(ctx *bot.Context) error {
 
 	_ = ctx.ReactSuccess()
 	_, err = ctx.ReplyEmbed(&discordgo.MessageEmbed{
-		Description: fmt.Sprintf("Successfully removed emoji **:%s:**", targetEmoji.Name),
+		Description: helpers.EmojiSuccess + fmt.Sprintf(" Successfully removed emoji **:%s:**", targetEmoji.Name),
 	})
 	return err
 }
@@ -91,7 +91,7 @@ func (c *EmojiCmd) handleRename(ctx *bot.Context) error {
 
 	_ = ctx.ReactSuccess()
 	_, err = ctx.ReplyEmbed(&discordgo.MessageEmbed{
-		Description: fmt.Sprintf("Renamed emoji %s from **:%s:** to **:%s:**", updatedEmoji.MessageFormat(), oldName, updatedEmoji.Name),
+		Description: helpers.EmojiSuccess + fmt.Sprintf(" Renamed emoji %s from **:%s:** to **:%s:**", updatedEmoji.MessageFormat(), oldName, updatedEmoji.Name),
 	})
 	return err
 }
@@ -151,7 +151,7 @@ func (c *EmojiCmd) handleSteal(ctx *bot.Context) error {
 
 	_ = ctx.ReactSuccess()
 	_, err = ctx.ReplyEmbed(&discordgo.MessageEmbed{
-		Description: fmt.Sprintf("Stole emoji! Added as %s (`:%s:`) [ID: `%s`]", newEmoji.MessageFormat(), newEmoji.Name, emojiID),
+		Description: helpers.EmojiSuccess + fmt.Sprintf(" Stole emoji! Added as %s (`:%s:`) [ID: `%s`]", newEmoji.MessageFormat(), newEmoji.Name, emojiID),
 	})
 	return err
 }
@@ -187,7 +187,7 @@ func (c *EmojiCmd) handleList(ctx *bot.Context) error {
 
 	if len(emojis) == 0 {
 		_, err := ctx.ReplyEmbed(&discordgo.MessageEmbed{
-			Description: "This server has no custom emojis.",
+							Description: helpers.EmojiError + " This server has no custom emojis.",
 		})
 		return err
 	}

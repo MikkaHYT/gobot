@@ -53,8 +53,7 @@ func (c *RadioGroupCmd) handleMode(ctx *bot.Context, mode string) error {
 	}
 
 	embed := &discordgo.MessageEmbed{
-		Description: fmt.Sprintf("Set radio mode filter to **%s**.", canonicalMode),
-		Color:       helpers.ColorDefault,
+		Description: helpers.EmojiSuccess + fmt.Sprintf(" Set radio mode filter to **%s**.", canonicalMode),
 	}
 	_, err := ctx.ReplyEmbed(embed)
 	return err
@@ -97,8 +96,7 @@ func (c *RadioGroupCmd) handleRestriction(ctx *bot.Context, mode string) error {
 	}
 
 	embed := &discordgo.MessageEmbed{
-		Description: fmt.Sprintf("Updated radio restriction mode to **%s**.", strings.ToUpper(mode)),
-		Color:       helpers.ColorDefault,
+		Description: helpers.EmojiSuccess + fmt.Sprintf(" Updated radio restriction mode to **%s**.", strings.ToUpper(mode)),
 	}
 	_, err := ctx.ReplyEmbed(embed)
 	return err
@@ -141,8 +139,7 @@ func (c *RadioGroupCmd) handleSetChannel(ctx *bot.Context, target string) error 
 		}
 
 		embed := &discordgo.MessageEmbed{
-			Description: "Disabled autojoin voice channel.",
-			Color:       helpers.ColorError,
+			Description: helpers.EmojiSuccess + " Disabled autojoin voice channel.",
 		}
 		_, err := ctx.ReplyEmbed(embed)
 		return err
@@ -167,8 +164,7 @@ func (c *RadioGroupCmd) handleSetChannel(ctx *bot.Context, target string) error 
 	}
 
 	embed := &discordgo.MessageEmbed{
-		Description: fmt.Sprintf("Set autojoin voice channel to <#%s>.", channelID),
-		Color:       helpers.ColorSuccess,
+		Description: helpers.EmojiSuccess + fmt.Sprintf(" Set autojoin voice channel to <#%s>.", channelID),
 	}
 	_, errReply := ctx.ReplyEmbed(embed)
 	return errReply
@@ -212,8 +208,7 @@ func (c *RadioGroupCmd) handleSetPlayerChannel(ctx *bot.Context, target string) 
 		}
 
 		embed := &discordgo.MessageEmbed{
-			Description: "Disabled dedicated radio player channel.",
-			Color:       helpers.ColorError,
+			Description: helpers.EmojiSuccess + " Disabled dedicated radio player channel.",
 		}
 		_, err := ctx.ReplyEmbed(embed)
 		return err
@@ -238,8 +233,7 @@ func (c *RadioGroupCmd) handleSetPlayerChannel(ctx *bot.Context, target string) 
 	}
 
 	embed := &discordgo.MessageEmbed{
-		Description: fmt.Sprintf("Dedicated radio player channel set to <#%s>.\nMessages and uploads sent there will automatically queue tracks.", channelID),
-		Color:       helpers.ColorSuccess,
+		Description: helpers.EmojiSuccess + fmt.Sprintf(" Dedicated radio player channel set to <#%s>.\nMessages and uploads sent there will automatically queue tracks.", channelID),
 	}
 	_, errReply := ctx.ReplyEmbed(embed)
 	return errReply
@@ -271,13 +265,9 @@ func (c *RadioGroupCmd) handle247(ctx *bot.Context) error {
 	}
 
 	status := "Disabled"
-	color := helpers.ColorError
-	emoji := bot.EmojiError()
 	desc := "24/7 Mode disabled."
 	if newState {
 		status = "Enabled"
-		color = helpers.ColorSuccess
-		emoji = bot.EmojiSuccess()
 		if isConnected {
 			desc = "24/7 Mode enabled. The bot will remain in the voice channel indefinitely."
 		} else {
@@ -286,9 +276,8 @@ func (c *RadioGroupCmd) handle247(ctx *bot.Context) error {
 	}
 
 	embed := &discordgo.MessageEmbed{
-		Title:       fmt.Sprintf("24/7 Mode %s", status),
-		Description: emoji + " " + desc,
-		Color:       color,
+		Title:       helpers.EmojiSuccess + fmt.Sprintf(" 24/7 Mode %s", status),
+		Description: desc,
 	}
 	_, err := ctx.ReplyEmbed(embed)
 	return err
@@ -311,8 +300,7 @@ func (c *RadioGroupCmd) handleForceLeave(ctx *bot.Context) error {
 	}
 
 	embed := &discordgo.MessageEmbed{
-		Description: "Forcibly disconnected radio and purged voice session.",
-		Color:       helpers.ColorError,
+		Description: helpers.EmojiSuccess + " Forcibly disconnected radio and purged voice session.",
 	}
 	_, err = ctx.ReplyEmbed(embed)
 	return err

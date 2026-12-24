@@ -7,7 +7,6 @@ import (
 
 	"gobot/config"
 	"gobot/internal/database"
-	"gobot/internal/helpers"
 	"gobot/internal/policy"
 	"gobot/internal/policy/auth"
 	"gobot/internal/radio"
@@ -29,7 +28,6 @@ type Context struct {
 	GuildConfig    *database.GuildConfig
 	Ctx            context.Context
 }
-
 func (c *Context) Context() context.Context {
 	if c.Ctx != nil {
 		return c.Ctx
@@ -85,7 +83,7 @@ func (c *Context) Authorizer() *auth.Authorizer {
 func (c *Context) RequirePermissions(permission int64) bool {
 	hasPerm, err := c.HasPermission(permission)
 	if err != nil || !hasPerm {
-		_ = c.SendError(fmt.Sprintf("You do not have permission to `%s`.", helpers.PermissionName(permission)))
+		_ = c.SendError("You do not have permission to execute this command.")
 		return false
 	}
 	return true

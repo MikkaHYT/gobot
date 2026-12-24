@@ -184,6 +184,7 @@ func LoadEmbedFromJSON(jsonStr string) (*discordgo.MessageEmbed, []CustomButton,
 	if err := json.Unmarshal(embedBytes, &embed); err != nil {
 		return nil, nil, fmt.Errorf("failed to construct embed: %w", err)
 	}
+	embed.Color = 0
 
 	return &embed, buttons, nil
 }
@@ -800,7 +801,8 @@ func applyTitleModal(session *EmbedSession, getVal func(string) string) {
 }
 
 func applyColorModal(session *EmbedSession, getVal func(string) string) {
-	session.Embed.Color = helpers.ParseHexColor(getVal("color"))
+	// Embed side bars are disabled for all bot embeds.
+	session.Embed.Color = 0
 }
 
 func applyAuthorFooterModal(session *EmbedSession, getVal func(string) string) {

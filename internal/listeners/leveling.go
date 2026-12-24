@@ -277,7 +277,6 @@ func OnLevelingMessageCreate(db *database.DB) func(s *discordgo.Session, m *disc
 			if enabled {
 				embed := &discordgo.MessageEmbed{
 					Description: fmt.Sprintf("Congratulations %s, you reached **Level %d**!", m.Author.Mention(), newLevel),
-					Color:       helpers.ColorDefault,
 				}
 				if _, err := s.ChannelMessageSendEmbed(m.ChannelID, embed); err != nil {
 					logger.Warnf("[LEVELING] Failed to send level up message in channel %s: %v", m.ChannelID, err)

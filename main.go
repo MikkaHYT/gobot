@@ -278,8 +278,6 @@ func registerListeners(b *bot.Bot) {
 	voice.GlobalDB = b.DB
 	b.Session.AddHandler(listeners.OnGuildMemberUpdateNickname(b.DB))
 	b.Session.AddHandler(listeners.OnMessageCreateForAntiMP3(b.DB))
-	b.Session.AddHandler(listeners.OnMessageCreateForPingProtect(b.DB))
-	b.Session.AddHandler(listeners.OnGuildMemberAddForBotProtect(b.DB))
 	b.Session.AddHandler(jtc.OnMemberAddForCounter(b.DB))
 	b.Session.AddHandler(jtc.OnMemberRemoveForCounter(b.DB))
 	b.Session.AddHandler(jtc.OnGuildCreateForCounter(b.DB))
@@ -366,6 +364,7 @@ func registerSlashCommands(b *bot.Bot, cfg *config.Config, appID string) {
 }
 
 func startBackgroundWorkers(b *bot.Bot) {
+	b.StartGatewayWatchdog()
 	if err := ripper.StartQueueManager(b.Ctx, b.Config.TempDownloadDir, b.Config.MaxMediaDownloadSizeMB, b.Config.YTDLPCookiesPath); err != nil {
 		bot.Errorf("[RIPPER] Failed to start media ripper: %v", err)
 	}
@@ -379,9 +378,6 @@ func startBackgroundWorkers(b *bot.Bot) {
 	})
 	b.StartPeriodicWorker("radio_buffer_cleanup", 1*time.Hour, func(ctx context.Context) {
 		coordinator.CleanupStaleRadioBuffers()
-	})
-	b.StartPeriodicWorker("pingprotect_cleanup", 10*time.Minute, func(ctx context.Context) {
-		listeners.CleanupPingProtectTracker(10 * time.Minute)
 	})
 	if b.DB != nil && b.Config.AutoBackupEnabled {
 		checkInterval := b.Config.AutoBackupInterval / 2

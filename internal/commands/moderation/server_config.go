@@ -332,7 +332,7 @@ func (c *SetServerAvatarCmd) Execute(ctx *bot.Context) error {
 
 	_ = ctx.ReactSuccess()
 	_, err = ctx.ReplyEmbed(&discordgo.MessageEmbed{
-		Description: "Successfully updated my server avatar!",
+		Description: helpers.EmojiSuccess + " Successfully updated my server avatar!",
 		Image:       &discordgo.MessageEmbedImage{URL: imageURL},
 	})
 	return err
@@ -388,7 +388,7 @@ func (c *SetServerBannerCmd) Execute(ctx *bot.Context) error {
 
 	_ = ctx.ReactSuccess()
 	_, err = ctx.ReplyEmbed(&discordgo.MessageEmbed{
-		Description: "Successfully updated my server banner!",
+		Description: helpers.EmojiSuccess + " Successfully updated my server banner!",
 		Image:       &discordgo.MessageEmbedImage{URL: imageURL},
 	})
 	return err

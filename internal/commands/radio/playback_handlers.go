@@ -25,8 +25,7 @@ func (c *RadioGroupCmd) handleJoin(ctx *bot.Context) error {
 	}
 
 	embed := &discordgo.MessageEmbed{
-		Description: fmt.Sprintf("Connected to voice channel <#%s>", voiceState.ChannelID),
-		Color:       helpers.ColorDefault,
+		Description: helpers.EmojiSuccess + fmt.Sprintf(" Connected to voice channel <#%s>", voiceState.ChannelID),
 	}
 	_, err = ctx.ReplyEmbed(embed)
 	return err
@@ -101,7 +100,7 @@ func (c *RadioGroupCmd) handlePlay(ctx *bot.Context, query string) error {
 		return nil
 	}
 
-	return SendSelfDeletingEmbed(ctx, fmt.Sprintf("Queued **[%s](%s)** (by **%s**).", tracks[0].Title, tracks[0].WebpageURL, ctx.Message.Author.Username), helpers.ColorDefault, helpers.DurationFeedbackShort)
+	return SendSelfDeletingEmbed(ctx, fmt.Sprintf("Queued **[%s](%s)** (by **%s**).", tracks[0].Title, tracks[0].WebpageURL, ctx.Message.Author.Username), helpers.ColorSuccess, helpers.DurationFeedbackShort)
 }
 
 func (c *RadioGroupCmd) handlePlayNext(ctx *bot.Context, query string) error {
@@ -190,8 +189,7 @@ func (c *RadioGroupCmd) handlePlayNext(ctx *bot.Context, query string) error {
 	}
 
 	embed := &discordgo.MessageEmbed{
-		Description: fmt.Sprintf("%s (at top of queue).", notifTitle),
-		Color:       helpers.ColorSuccess,
+		Description: helpers.EmojiSuccess + fmt.Sprintf(" %s (at top of queue).", notifTitle),
 	}
 	_, _ = ctx.ReplyEmbed(embed)
 	return nil
@@ -256,8 +254,7 @@ func (c *RadioGroupCmd) handlePlayFile(ctx *bot.Context) error {
 	}
 
 	embed := &discordgo.MessageEmbed{
-		Description: notifDesc,
-		Color:       helpers.ColorDefault,
+		Description: helpers.EmojiSuccess + " " + notifDesc,
 	}
 	_, _ = ctx.ReplyEmbed(embed)
 	return nil
@@ -344,7 +341,7 @@ func (c *RadioGroupCmd) handlePlaySession(ctx *bot.Context, query string) error 
 			return nil
 		}
 
-		_ = SendSelfDeletingEmbed(ctx, fmt.Sprintf("Queued session edit **[%s](%s)** (by **%s**).", track.Title, track.WebpageURL, ctx.Message.Author.Username), helpers.ColorDefault, helpers.DurationFeedbackShort)
+		_ = SendSelfDeletingEmbed(ctx, fmt.Sprintf("Queued session edit **[%s](%s)** (by **%s**).", track.Title, track.WebpageURL, ctx.Message.Author.Username), helpers.ColorSuccess, helpers.DurationFeedbackShort)
 		return nil
 	}
 

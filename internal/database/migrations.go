@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-const CurrentSchemaVersion = 7
+const CurrentSchemaVersion = 2
 
 type migrationStep struct {
 	version int
@@ -28,109 +28,19 @@ var migrations = []migrationStep{
 	},
 	{
 		version: 2,
-		name:    "ping_protect_rules",
+		name:    "jtc_channel_columns",
 		up: func(ctx context.Context, tx *sql.Tx) error {
-			exists, err := columnExists(ctx, tx, "guild_configs", "ping_protect_rules")
-			if err != nil {
-				return err
-			}
-			if exists {
-				return nil
-			}
-			if _, err := tx.ExecContext(ctx, "ALTER TABLE guild_configs ADD COLUMN ping_protect_rules TEXT DEFAULT '[]'"); err != nil {
-				return fmt.Errorf("failed adding ping_protect_rules column: %w", err)
-			}
-			return nil
-		},
-	},
-	{
-		version: 3,
-		name:    "antinuke_settings",
-		up: func(ctx context.Context, tx *sql.Tx) error {
-			columns := []struct {
-				name string
-				ddl  string
-			}{
-				{"ping_protect_excluded_roles", "ALTER TABLE guild_configs ADD COLUMN ping_protect_excluded_roles TEXT DEFAULT '[]'"},
-				{"bot_protect_excluded_roles", "ALTER TABLE guild_configs ADD COLUMN bot_protect_excluded_roles TEXT DEFAULT '[]'"},
-				{"bot_protect_mode", "ALTER TABLE guild_configs ADD COLUMN bot_protect_mode TEXT DEFAULT 'on'"},
-			}
-			for _, column := range columns {
-				exists, err := columnExists(ctx, tx, "guild_configs", column.name)
+			for _, col := range []string{"jtc_member_counter_channel_id", "jtc_interface_channel_id"} {
+				exists, err := columnExists(ctx, tx, "guild_configs", col)
 				if err != nil {
 					return err
 				}
 				if exists {
 					continue
 				}
-				if _, err := tx.ExecContext(ctx, column.ddl); err != nil {
-					return fmt.Errorf("failed adding %s column: %w", column.name, err)
+				if _, err := tx.ExecContext(ctx, "ALTER TABLE guild_configs ADD COLUMN "+col+" TEXT DEFAULT ''"); err != nil {
+					return fmt.Errorf("failed adding %s column: %w", col, err)
 				}
-			}
-			return nil
-		},
-	},
-	{
-		version: 4,
-		name:    "bot_protect_trusted_users",
-		up: func(ctx context.Context, tx *sql.Tx) error {
-			exists, err := columnExists(ctx, tx, "guild_configs", "bot_protect_trusted_users")
-			if err != nil {
-				return err
-			}
-			if exists {
-				return nil
-			}
-			if _, err := tx.ExecContext(ctx, "ALTER TABLE guild_configs ADD COLUMN bot_protect_trusted_users TEXT DEFAULT '[]'"); err != nil {
-				return fmt.Errorf("failed adding bot_protect_trusted_users column: %w", err)
-			}
-			return nil
-		},
-	},
-	{
-		version: 5,
-		name:    "jtc_member_counter_channel",
-		up: func(ctx context.Context, tx *sql.Tx) error {
-			exists, err := columnExists(ctx, tx, "guild_configs", "jtc_member_counter_channel_id")
-			if err != nil {
-				return err
-			}
-			if exists {
-				return nil
-			}
-			if _, err := tx.ExecContext(ctx, "ALTER TABLE guild_configs ADD COLUMN jtc_member_counter_channel_id TEXT DEFAULT ''"); err != nil {
-				return fmt.Errorf("failed adding jtc_member_counter_channel_id column: %w", err)
-			}
-			return nil
-		},
-	},
-	{
-		version: 6,
-		name:    "jtc_interface_channel",
-		up: func(ctx context.Context, tx *sql.Tx) error {
-			exists, err := columnExists(ctx, tx, "guild_configs", "jtc_interface_channel_id")
-			if err != nil {
-				return err
-			}
-			if exists {
-				return nil
-			}
-			if _, err := tx.ExecContext(ctx, "ALTER TABLE guild_configs ADD COLUMN jtc_interface_channel_id TEXT DEFAULT ''"); err != nil {
-				return fmt.Errorf("failed adding jtc_interface_channel_id column: %w", err)
-			}
-			return nil
-		},
-	},
-	{
-		version: 7,
-		name:    "user_timezones",
-		up: func(ctx context.Context, tx *sql.Tx) error {
-			if _, err := tx.ExecContext(ctx, `CREATE TABLE IF NOT EXISTS user_timezones (
-				user_id TEXT PRIMARY KEY,
-				timezone TEXT NOT NULL,
-				updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-			);`); err != nil {
-				return fmt.Errorf("failed creating user_timezones table: %w", err)
 			}
 			return nil
 		},
@@ -138,30 +48,25 @@ var migrations = []migrationStep{
 }
 
 func columnExists(ctx context.Context, tx *sql.Tx, table, column string) (bool, error) {
-	rows, err := tx.QueryContext(ctx, fmt.Sprintf("PRAGMA table_info(%s)", table))
+	rows, err := tx.QueryContext(ctx, "PRAGMA table_info("+table+")")
 	if err != nil {
-		return false, fmt.Errorf("failed inspecting table %s: %w", table, err)
+		return false, fmt.Errorf("failed to inspect table %s: %w", table, err)
 	}
 	defer rows.Close()
-
 	for rows.Next() {
-		var (
-			cid     int
-			name    string
-			ctype   string
-			notNull int
-			dfltVal sql.NullString
-			pk      int
-		)
-		if err := rows.Scan(&cid, &name, &ctype, &notNull, &dfltVal, &pk); err != nil {
-			return false, fmt.Errorf("failed scanning table info for %s: %w", table, err)
+		var cid int
+		var name, colType string
+		var notNull, pk int
+		var dflt sql.NullString
+		if err := rows.Scan(&cid, &name, &colType, &notNull, &dflt, &pk); err != nil {
+			return false, fmt.Errorf("failed to scan table_info for %s: %w", table, err)
 		}
 		if name == column {
 			return true, nil
 		}
 	}
 	if err := rows.Err(); err != nil {
-		return false, fmt.Errorf("failed iterating table info for %s: %w", table, err)
+		return false, fmt.Errorf("failed to read table_info for %s: %w", table, err)
 	}
 	return false, nil
 }
@@ -266,12 +171,7 @@ const baseSchemaSQL = `
 		goodbye_channel_id TEXT DEFAULT '',
 		goodbye_message TEXT DEFAULT '',
 		goodbye_embed_json TEXT DEFAULT '',
-		goodbye_is_embed BOOLEAN DEFAULT 0,
-		ping_protect_rules TEXT DEFAULT '[]',
-		ping_protect_excluded_roles TEXT DEFAULT '[]',
-		bot_protect_excluded_roles TEXT DEFAULT '[]',
-		bot_protect_trusted_users TEXT DEFAULT '[]',
-		bot_protect_mode TEXT DEFAULT 'on'
+		goodbye_is_embed BOOLEAN DEFAULT 0
 	);
 	CREATE TABLE IF NOT EXISTS disabled_commands (
 		guild_id TEXT DEFAULT 'global',
@@ -335,11 +235,6 @@ const baseSchemaSQL = `
 		reason TEXT DEFAULT 'AFK',
 		since_timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 		PRIMARY KEY(guild_id, user_id)
-	);
-	CREATE TABLE IF NOT EXISTS user_timezones (
-		user_id TEXT PRIMARY KEY,
-		timezone TEXT NOT NULL,
-		updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 	);
 	CREATE TABLE IF NOT EXISTS embed_templates (
 		guild_id TEXT NOT NULL,
