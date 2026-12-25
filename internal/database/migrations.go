@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-const CurrentSchemaVersion = 2
+const CurrentSchemaVersion = 3
 
 type migrationStep struct {
 	version int
@@ -40,6 +40,35 @@ var migrations = []migrationStep{
 				}
 				if _, err := tx.ExecContext(ctx, "ALTER TABLE guild_configs ADD COLUMN "+col+" TEXT DEFAULT ''"); err != nil {
 					return fmt.Errorf("failed adding %s column: %w", col, err)
+				}
+			}
+			return nil
+		},
+	},
+	{
+		version: 3,
+		name:    "antinuke_ping_bot_protect_settings",
+		up: func(ctx context.Context, tx *sql.Tx) error {
+			columns := []struct {
+				name string
+				def  string
+			}{
+				{"ping_protect_rules", "'[]'"},
+				{"ping_protect_excluded_roles", "'[]'"},
+				{"bot_protect_mode", "'on'"},
+				{"bot_protect_excluded_roles", "'[]'"},
+				{"bot_protect_trusted_users", "'[]'"},
+			}
+			for _, col := range columns {
+				exists, err := columnExists(ctx, tx, "guild_configs", col.name)
+				if err != nil {
+					return err
+				}
+				if exists {
+					continue
+				}
+				if _, err := tx.ExecContext(ctx, "ALTER TABLE guild_configs ADD COLUMN "+col.name+" TEXT DEFAULT "+col.def); err != nil {
+					return fmt.Errorf("failed adding %s column: %w", col.name, err)
 				}
 			}
 			return nil
@@ -171,7 +200,12 @@ const baseSchemaSQL = `
 		goodbye_channel_id TEXT DEFAULT '',
 		goodbye_message TEXT DEFAULT '',
 		goodbye_embed_json TEXT DEFAULT '',
-		goodbye_is_embed BOOLEAN DEFAULT 0
+		goodbye_is_embed BOOLEAN DEFAULT 0,
+		ping_protect_rules TEXT DEFAULT '[]',
+		ping_protect_excluded_roles TEXT DEFAULT '[]',
+		bot_protect_mode TEXT DEFAULT 'on',
+		bot_protect_excluded_roles TEXT DEFAULT '[]',
+		bot_protect_trusted_users TEXT DEFAULT '[]'
 	);
 	CREATE TABLE IF NOT EXISTS disabled_commands (
 		guild_id TEXT DEFAULT 'global',

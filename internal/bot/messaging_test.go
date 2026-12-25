@@ -19,10 +19,10 @@ func TestPrepareEmbedKeepsColor(t *testing.T) {
 
 func TestStatusColorPalette(t *testing.T) {
 	colors := map[string]struct{ got, want int }{
-		"ColorError":   {helpers.ColorError, 0xFF0000},
-		"ColorSuccess": {helpers.ColorSuccess, 0x0FF000},
-		"ColorWarn":    {helpers.ColorWarn, 0xFFF000},
-		"ColorPending": {helpers.ColorPending, 0xFFF000},
+		"ColorError":   {helpers.ColorError, 0xED4245},
+		"ColorSuccess": {helpers.ColorSuccess, 0x57F287},
+		"ColorWarn":    {helpers.ColorWarn, 0xFEE75C},
+		"ColorPending": {helpers.ColorPending, 0xFAA61A},
 	}
 	for name, c := range colors {
 		if c.got != c.want {

@@ -354,6 +354,64 @@ func FormatPermissions(perms int64) string {
 	return strings.Join(FormatPermissionsList(perms), ", ")
 }
 
+// PermissionName returns a readable name for a permission bit. When several
+// bits are set it returns them joined with commas.
+func PermissionName(perms int64) string {
+	if perms <= 0 {
+		return "Unknown Permission"
+	}
+	ordered := []struct {
+		bit  int64
+		name string
+	}{
+		{discordgo.PermissionAdministrator, "Administrator"},
+		{discordgo.PermissionManageGuild, "Manage Server"},
+		{discordgo.PermissionManageRoles, "Manage Roles"},
+		{discordgo.PermissionManageChannels, "Manage Channels"},
+		{discordgo.PermissionKickMembers, "Kick Members"},
+		{discordgo.PermissionBanMembers, "Ban Members"},
+		{discordgo.PermissionModerateMembers, "Timeout Members"},
+		{discordgo.PermissionManageMessages, "Manage Messages"},
+		{discordgo.PermissionMentionEveryone, "Mention Everyone"},
+		{discordgo.PermissionManageWebhooks, "Manage Webhooks"},
+		{discordgo.PermissionViewAuditLogs, "View Audit Logs"},
+		{discordgo.PermissionViewChannel, "View Channels"},
+		{discordgo.PermissionSendMessages, "Send Messages"},
+		{discordgo.PermissionReadMessageHistory, "Read Message History"},
+		{discordgo.PermissionAddReactions, "Add Reactions"},
+		{discordgo.PermissionManageNicknames, "Manage Nicknames"},
+		{discordgo.PermissionManageGuildExpressions, "Manage Expressions"},
+		{discordgo.PermissionManageEvents, "Manage Events"},
+		{discordgo.PermissionCreateEvents, "Create Events"},
+		{discordgo.PermissionManageThreads, "Manage Threads"},
+		{discordgo.PermissionCreatePublicThreads, "Create Public Threads"},
+		{discordgo.PermissionCreatePrivateThreads, "Create Private Threads"},
+		{discordgo.PermissionSendMessagesInThreads, "Send Messages in Threads"},
+		{discordgo.PermissionEmbedLinks, "Embed Links"},
+		{discordgo.PermissionAttachFiles, "Attach Files"},
+		{discordgo.PermissionVoiceConnect, "Connect"},
+		{discordgo.PermissionVoiceSpeak, "Speak"},
+		{discordgo.PermissionVoiceMuteMembers, "Mute Members"},
+		{discordgo.PermissionVoiceDeafenMembers, "Deafen Members"},
+		{discordgo.PermissionVoiceMoveMembers, "Move Members"},
+	}
+	var names []string
+	remaining := perms
+	for _, p := range ordered {
+		if perms&p.bit != 0 {
+			names = append(names, p.name)
+			remaining &^= p.bit
+		}
+	}
+	if len(names) == 0 {
+		return "Unknown Permission"
+	}
+	if len(names) == 1 && remaining == 0 {
+		return names[0]
+	}
+	return strings.Join(names, ", ")
+}
+
 // CleanTrackTitle removes file extensions and duplicated parenthetical titles from track names.
 func CleanTrackTitle(title string) string {
 	clean := strings.TrimSpace(title)
