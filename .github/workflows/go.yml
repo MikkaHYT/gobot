@@ -1,0 +1,48 @@
+name: Go
+
+on:
+  push:
+    branches: [ "master" ]
+  pull_request:
+    branches: [ "master" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - goos: linux
+            goarch: amd64
+            label: x86_64
+          - goos: linux
+            goarch: arm64
+            label: arm64
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: 'go.mod' # or pin a specific version like '1.23'
+
+      - name: Test
+        run: go test -v ./...
+
+      - name: Build binary
+        env:
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+          CGO_ENABLED: 0
+        run: |
+          mkdir -p dist
+          go build -trimpath -ldflags="-s -w" -o "dist/discord-bot-${{ matrix.goos }}-${{ matrix.label }}" main.go
+
+      - name: Upload binary artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: discord-bot-${{ matrix.goos }}-${{ matrix.label }}
+          path: dist/discord-bot-${{ matrix.goos }}-${{ matrix.label }}
+          if-no-files-found: error
